@@ -37,9 +37,11 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/css");
   eleventyConfig.addPassthroughCopy("src/img");
   eleventyConfig.addPassthroughCopy("src/CNAME");
+  eleventyConfig.addPassthroughCopy({ "src/dreams": "dreams" });
 
   // Watch CSS for changes during dev
   eleventyConfig.addWatchTarget("src/css/");
+  eleventyConfig.addWatchTarget("src/dreams/");
 
   return {
     // Set to "/" when using a custom domain; set to "/chrismenning.com/" for
@@ -53,6 +55,9 @@ module.exports = function (eleventyConfig) {
       data: "_data",
     },
     templateFormats: ["njk", "md", "html"],
+    // The particle screensaver in src/dreams ships verbatim via passthrough;
+    // don't let Eleventy template-process its HTML.
+    excludes: ["src/dreams"],
     htmlTemplateEngine: "njk",
     markdownTemplateEngine: "njk",
   };
