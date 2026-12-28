@@ -38,10 +38,14 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/img");
   eleventyConfig.addPassthroughCopy("src/CNAME");
   eleventyConfig.addPassthroughCopy({ "src/dreams": "dreams" });
+  // Evolution Dish is a standalone page: copy it verbatim, never template it.
+  eleventyConfig.addPassthroughCopy({ "src/evolution-dish": "evolution-dish" });
+  eleventyConfig.ignores.add("src/evolution-dish/**");
 
   // Watch CSS for changes during dev
   eleventyConfig.addWatchTarget("src/css/");
   eleventyConfig.addWatchTarget("src/dreams/");
+  eleventyConfig.addWatchTarget("src/evolution-dish/");
 
   return {
     // Set to "/" when using a custom domain; set to "/chrismenning.com/" for

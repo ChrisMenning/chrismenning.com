@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evolution dish</title>
+<meta name="claude:search" content="An artificial life simulation in a dish of water with weeds, rocks, a current, sunlit shallows and cold deeps. Free-form creatures grow branching limbs, take mates, evolve diets, senses, weapons and ornaments, and split into species that can go extinct. Viewers change conditions, tap to feed, poison or plant shelter, follow an animal, watch a tree of life, save dishes, and browse each dish’s own encyclopedia of the species that evolved in it. An evolution simulator and digital ecosystem.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#082022);--ink:light-dark(#0b2a2d,#e6f2ee);--soft:light-dark(#4a6567,#a0bab8);--line:light-dark(#cfdcdb,#1f4548);--mark:light-dark(#0c7680,#5cc8c6);--band:light-dark(#0e4f55,#0b3b40);--hit:#ff6f52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,42px);line-height:1.05}h2{font-size:clamp(26px,3vw,34px);line-height:1.1}h3{font-size:18px;line-height:1.3}
+.soft{color:var(--soft);font-size:15px}
+button,select{font-family:inherit;font-size:16px;font-weight:500;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mark)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 32px;padding-block:18px 14px}
+#keep{flex:1 1 auto}#keep button{background:var(--mark);color:var(--bg);border-color:var(--mark);font-weight:700}#keep button:hover{background:var(--ink);border-color:var(--ink)}
+#read{display:flex;gap:26px;margin:0}#read div{display:flex;flex-direction:column-reverse}#read dt{font-size:14px;color:var(--soft)}#read dd{margin:0;font-size:28px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#dish{position:relative;background:#0e5358}
+#land,#fronds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#fronds{opacity:.72}
+#c{position:relative;display:block;width:100%;touch-action:manipulation;cursor:crosshair}
+#note{position:absolute;left:12px;bottom:12px;background:#062a2dd9;color:#fff;padding:6px 12px;border-radius:8px;font-size:15px;max-width:calc(100% - 24px)}#note:empty{display:none}
+#over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#062a2dd0;color:#fff;text-align:center;padding:20px}#over[hidden]{display:none}
+#over button{background:#fff;color:#0b2a2d;border:0}
+#bar{padding-block:14px;gap:10px 28px}
+</style>
+<div class="in"><header><h1>Evolution dish</h1><div class="row" id="keep"><button id="bsave">Save or open</button><button id="bbook">Encyclopedia (<span id="bookn">0</span>)</button></div><dl id="read"><div><dt>Generation</dt><dd id="rg">0</dd></div><div><dt>Alive</dt><dd id="rn">0</dd></div><div><dt>Species</dt><dd id="rs">0</dd></div><div><dt>Extinct</dt><dd id="rx">0</dd></div></dl></header></div>
+<div id="dish"><canvas id="land"></canvas><canvas id="c" role="img" aria-label="Live dish of swimming creatures among weeds, rocks, food, carrion and toxic clouds"></canvas><canvas id="fronds"></canvas><div id="note" role="status"></div>
+<div id="over" hidden><h2 id="ot">Everything is extinct</h2><p id="od"></p><button id="or">Start a new dish</button></div></div>
+<div class="in"><div class="row" id="bar">
+<div class="row"><button id="play" style="min-width:86px">Pause</button><span class="row" id="speed" role="group" aria-label="Speed"></span><span class="soft" id="real" style="min-width:8.5em"></span></div>
+<div class="row"><span class="soft">Tap to</span><span class="row" id="tool" role="group" aria-label="What a tap does"></span></div>
+<label class="row"><span class="soft">Color by</span><select id="tint"><option value="hue">Natural color</option><option value="sex">Sex</option><option value="diet">Diet, plants to meat</option><option value="speed">Top speed</option><option value="limbs">Limb pieces</option><option value="orn">Ornament genes</option></select></label>
+</div></div>
+
+<style>
+#mid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px 60px;padding-block:22px 44px;border-top:1px solid var(--line)}
+#mid h3{margin-bottom:10px}
+.sl{display:grid;grid-template-columns:1fr auto;padding-block:4px}.sl input{grid-column:1/-1;width:100%;height:28px;accent-color:var(--mark);margin:0}.sl output{font-weight:700;font-variant-numeric:tabular-nums}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:20px;height:20px;accent-color:var(--mark)}
+.m{display:grid;grid-template-columns:92px 1fr 52px;gap:12px;align-items:center;padding-block:5px}.m i{height:12px;border-radius:0 4px 4px 0;background:var(--line);overflow:hidden}.m b{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--mark)}.m span:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#bio{margin-bottom:8px;min-height:3em}
+</style>
+<div class="in"><section id="mid">
+<div><h3>Conditions</h3><div class="row" id="pre" style="margin-bottom:12px"></div><div id="sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 28px"></div>
+<label class="ck"><input type="checkbox" id="famine"> Regular famines</label>
+<div class="row" style="margin-top:8px"><button id="cull">Wipe out 90%</button><button id="again">Replay same founders</button><button id="fresh">New dish</button></div>
+<h3 style="margin-top:26px">Where energy comes from</h3><p class="soft" style="margin-bottom:8px">Share of the last 50 seconds of dish time</p><div id="fuel"></div>
+<h3 style="margin-top:26px">Where energy is held now</h3><p class="soft" style="margin-bottom:8px">All of it entered the dish as plants or with the founders</p><div id="held"></div></div>
+<div><h3>The one you’re following</h3><p class="soft" id="bio"></p><canvas id="body" role="img" aria-label="Close-up of the animal you are following" style="display:block;width:100%;height:170px;border-radius:10px;background:#0e5358;margin-bottom:8px"></canvas><div id="vit"></div>
+<h3 style="margin-top:26px">Recent deaths, by cause</h3><p class="soft" style="margin-bottom:8px">Share of the last 50 seconds of dish time</p><div id="dead"></div></div>
+</section></div>
+
+<style>
+#evo{background:var(--band);color:#eef7f3;--soft:#b4d2cf;--line:#2c6a6f;--mark:#d3e873;--bg:#0e4f55;padding-block:clamp(30px,4vw,54px)}
+#evo .top{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px 44px;align-items:center;margin-bottom:30px}
+#evo .top p{margin-top:10px;max-width:60ch}
+#pair{width:100%;height:300px;display:block}#evo h2:not(:first-child){margin-top:44px}#evo h2+p{margin:8px 0 18px;max-width:68ch}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:12px}#cards button{display:grid;gap:4px;padding:10px;text-align:left;line-height:1.3;border-color:transparent;background:#ffffff12}#cards button:hover,#cards .on{border-color:#fff}#cards canvas{width:100%;height:84px;display:block}#cards span{font-size:15px;color:var(--soft)}
+#ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 36px}
+.ct{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.ct b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#ch svg{display:block;width:100%;height:92px;margin-top:6px;touch-action:pan-y}#ch p{font-size:14px;line-height:1.35;color:var(--soft)}
+#foot{padding-block:clamp(30px,4vw,54px)}#foot dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 44px;margin:18px 0 0}#foot dt{font-weight:700}#foot dd{margin:2px 0 0;color:var(--soft)}
+</style>
+<section id="evo"><div class="in"><h2>Species alive now</h2><p class="soft">Labels such as grazer or hunter describe what each species has been eating lately. They can change. Tap one to follow a member.</p>
+<div id="cards"></div><p class="soft" id="rare"></p>
+<h2>Tree of life</h2><p class="soft">Time runs left to right. Thicker means more alive, and a line down marks where a new species split off. <span id="treenote"></span></p>
+<canvas id="pair" role="img" aria-label="Family tree of the main species, showing when each split off, how common it was and when it went extinct"></canvas>
+<h2>Averages over time</h2><p class="soft">Across everything alive. Dark bands are famines. <span id="when"></span></p>
+<div id="ch"></div></div></section>
+<style>
+dialog{border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);max-width:none;max-height:none;box-shadow:0 18px 60px #0007}dialog::backdrop{background:#041a1cc9}
+dialog .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+#saves{width:min(680px,calc(100vw - 24px))}#saves>div{padding:20px;max-height:86vh;overflow:auto}#sf{display:flex;gap:8px;flex-wrap:wrap}#sf label{flex:1 1 220px}#sn{width:100%}#sgo{background:var(--ink);color:var(--bg)}
+#sm{min-height:1.5em;margin:8px 0}#saves article{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:10px}#saves article h3{overflow-wrap:anywhere}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);background:#0e5358;border-radius:10px;overflow:hidden}.faces canvas{width:100%;height:64px;display:block}
+#book{width:min(1080px,calc(100vw - 24px));height:min(860px,calc(100dvh - 24px))}#bl{padding:20px;height:100%;overflow:auto}
+#bt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#bq{flex:1 1 200px}#bt select{flex:1 1 130px}
+#bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px;margin:12px 0}.entry{display:grid;gap:2px;padding:0 0 10px;text-align:left;line-height:1.3;overflow:hidden;align-content:start}.entry canvas{width:100%;height:104px;background:#0e5358;margin-bottom:8px}.entry b,.entry span{padding-inline:10px;overflow-wrap:anywhere}.entry span{font-size:14px;color:var(--soft)}
+#one{display:none}.one #one{display:block}.one #many{display:none}#be p{max-width:66ch;margin:14px 0 18px}#be h2{font-style:italic;margin:14px 0}
+.both{display:grid;grid-template-columns:1fr 1fr;background:#0e5358;color:#eef7f3;border-radius:12px;overflow:hidden}.both figure{margin:0;text-align:center;padding-bottom:10px}.both canvas{width:100%;height:clamp(150px,30vw,270px);display:block}
+#be dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 28px;margin:0}#be dt{color:var(--soft);font-size:15px}#be dd{margin:0;font-weight:700}.link{border:0;padding:0;min-height:0;font-weight:700;font-style:italic;text-decoration:underline;text-align:left;line-height:1.4}
+</style>
+<dialog id="saves" aria-labelledby="sh"><div><div class="hd"><h2 id="sh">Saved dishes</h2><button id="savesx">Close</button></div>
+<form id="sf"><label><input id="sn" maxlength="60" autocomplete="off" aria-label="Name for this dish" placeholder="Name this dish"></label><button id="sgo">Save this dish</button></form><p id="sm" role="status"></p><p class="soft" id="sw" style="margin-bottom:14px"></p><div id="sl2"></div></div></dialog>
+<dialog id="book" aria-labelledby="bh"><div id="bl"><div class="hd"><h2 id="bh">Encyclopedia</h2><button id="bookx">Close</button></div>
+<div id="many"><div id="bt"><input id="bq" type="search" placeholder="Search names" aria-label="Search the encyclopedia"><select id="br" aria-label="Which species"><option value="">All species</option><option value="now">Alive in this dish</option><option value="gone">Extinct</option><option value="Grazer">Grazers</option><option value="Omnivore">Omnivores</option><option value="Scavenger">Scavengers</option><option value="Hunter">Hunters</option></select><select id="bs" aria-label="Order"><option value="new">Newest first</option><option value="peak">Most numerous</option><option value="long">Longest lasting</option><option value="name">By name</option></select></div>
+<p class="soft" id="bc" role="status"></p><div id="bg"></div><button id="bm" hidden>Show more</button></div>
+<div id="one"><button id="bback">Back to all species</button><div id="be"></div></div></div></dialog>
+<section id="foot" class="in"><h2>The rules of the dish</h2><dl>
+<div><dt>No parts list</dt><dd>A body is a trunk of segments, and any segment can sprout pairs of limbs that repeat, curl, taper and branch. Every piece is more or less hard, muscular or nervous. The simulation works out what a body can do from its shape and tissue.</dd></div>
+<div><dt>Swimming</dt><dd>Each limb pushes the water as it beats, and the animal moves by the sum of those pushes. Limbs held sideways row, trailing limbs beat like tails, and a muscular trunk ripples. Long limbs beat slowly. Heavy bodies are slow to start and coast further, and long ones are slow to turn. The timing between limbs and between left and right is inherited too.</dd></div>
+<div><dt>How shape becomes function</dt><dd>Muscle near a joint moving a broad, stiff surface makes a paddle. A hard, tapered limb with muscle behind it can wound. Fine soft pieces near the mouth strain food from the water.</dd></div>
+<div><dt>How to read a body</dt><dd>Pale ivory is hard tissue, deeper color is muscle, and white beads are nervous tips. The feathers at the rear are a male’s ornament.</dd></div>
+<div><dt>Senses</dt><dd>More nerve tissue picks up fainter smells with less noise. The leading nerves set where the animal smells from, and wide spacing makes it easier to tell left from right.</dd></div>
+<div><dt>Different foods</dt><dd>Loose specks drift in the sun and open water. Amber pods in the weeds must be cracked. Some food is wedged into rocks and has to be hooked out. Cracking gear is clumsy with small specks.</dd></div>
+<div><dt>Mates</dt><dd>There are two sexes, and a child takes each gene from one parent or the other. Females pay for the young, so they choose, comparing nearby males by color, likeness and ornament. A picky female who waits too long lowers her standard. An adult with no mate nearby will swim toward the call of a distant one.</dd></div>
+<div><dt>Ornaments</dt><dd>Only males grow the tail, but both sexes carry its genes: number of feathers, spread, curl, barbs, webbing, tips, rows, bands and two colors. Females inherit a taste for a particular style as well as for size. Bigger, fuller tails cost more energy, add drag and are easier for hunters to spot. A hungry male cannot open his fully.</dd></div>
+<div><dt>Species</dt><dd>A species is a group whose members could breed together, directly or through a chain of others. If color, taste or body drifts far enough apart, a group is cut off and becomes a new species.</dd></div>
+<div><dt>Paths to meat</dt><dd>Diet is a gene, and a gut that is good with meat is poor with plants. Every death leaves carrion, the orange squares, holding only what that body had left. Sharp parts make meat easier to digest and can be used on other species.</dd></div>
+<div><dt>Terrain</dt><dd>Weeds hide animals but slow wide bodies. Sun grows food but exposes them. Cold slows everything and cuts upkeep. The current carries animals and food along, and rocks block the way.</dd></div>
+<div><dt>Hazards</dt><dd>Toxic clouds drift, famines cut food growth by more than half, and sickness spreads where one common species crowds together. That gives rare species some relief.</dd></div>
+<div><dt>Energy and extinction</dt><dd>Only plants bring in new energy, and every step after that loses some. Nothing is rescued or restocked, so species disappear for good.</dd></div>
+</dl></section>
+<script>
+// ---- Engine: no drawing in here. One step is 1/60 s at 1x speed. ----
+// There is no list of body parts. A body is a trunk of segments, and any segment can grow pairs of limbs, which can
+// repeat, curl, taper and branch. Every piece is made of tissue that is more or less hard, muscular or nervous.
+// What a body can do is worked out from its geometry in grow(). Nothing there asks "is this a fin?" or "is this a claw?".
+const SENSE=['plant','carrion','animal','danger','shelter','mate'],WIRE=SENSE.flatMap(k=>[k+'S',k+'X']); // S: same side, X: crossed
+const OPEN=0,WEED=1,SUN=2,COLD=3,CELL=16,MAXSEG=9,MAXPIECE=30,FAN=12,NAMED=8,MAXLIFE=600,MATE=.85,LINK=.36;
+function rng(s){const f=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.state=()=>s;return f}
+const hyp=(x,y)=>Math.sqrt(x*x+y*y);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+
+
+const circ=(a,b)=>Math.cos((a-b)*Math.PI/180); // 1 for the same hue, -1 for opposite hues
+
+// Unfold one limb gene into pieces. Branches sprout at the end of every repeat, so one small gene can make a comb or a fern.
+function unfold(L,out,par,ang,x,y,sc,root,depth){let p=par,k=sc;
+  for(let r=0;r<L.rep;r++){if(out.length>=MAXPIECE)return;
+    const len=(3+14*L.l)*k,w0=(.8+5.5*L.w)*k,w1=w0*(1-.93*L.t),rel=r?L.curl*.8:ang-(par<0?0:out[par].abs),abs=r?out[p].abs+rel:ang;
+    const x1=x+Math.cos(abs)*len,y1=y+Math.sin(abs)*len;
+    out.push({par:p,rel,abs,len,w0,w1,h:L.h,m:L.m,n:L.n,t:L.t,ph:L.ph,x,y,x1,y1,root,tip:true});if(p>=0&&(r||depth))out[p].tip=false;
+    p=out.length-1;x=x1;y=y1;
+    if(depth<3)for(const K of L.kids)for(const side of K.both?[1,-1]:[1])unfold(K,out,p,abs+side*(K.a-.1)*2.2,x,y,k*.72,root,depth+1);
+    k*=.6+.45*L.sh}}
+
+// Grow a body from its genome, and work out from its shape and tissue what that body can do.
+function grow(g,male){const sc=.75+1.1*g.size,b={segs:[],limbs:[],L:0};let area=0,cost=0,maxW=0,hard=0,Mt=0;
+  for(const s of g.segs){const hw=(2+6*s.w)*sc,ln=(4+9*s.l)*sc,A=1.7*hw*ln;b.segs.push({hw,ln,h:s.h,m:s.m,n:s.n,x:0});b.L+=ln;area+=A;maxW=Math.max(maxW,hw);
+    cost+=A*(1+.7*s.h+.4*s.m+.5*s.n);hard+=A*s.h;Mt+=A*s.m*(1-.8*s.h)}
+  let x=b.L/2,N=.12,drag=0,flesh=0,nx=0,ny=0,nw=0,lever=.5,thrust=.1,effortM=0;b.strokes=[];b.spine=b.attack=b.crack=b.comb=b.reach=b.grip=0;
+  const front=b.L/2,head=b.segs[0];
+  // Every nerve sharpens the senses, but the leading ones decide where the animal smells from.
+  const feel=(q,X,Y)=>{q*=Math.exp((X-b.L/2)/9);nw+=q;nx+=q*X;ny+=q*Y};feel(.25+head.n*.8,front,head.hw*.7);N+=head.n*.35;
+  // A muscular trunk swims by rippling, best when it is long and slim.
+  const ripple=Mt/150/sc*Math.min(1,b.L/(maxW*7));thrust+=ripple;lever+=ripple*1.1;effortM+=ripple;b.ripple=ripple;
+  b.segs.forEach((s,i)=>{s.x=x-s.ln/2;x-=s.ln;g.segs[i].limbs.forEach(L=>{const start=b.limbs.length;unfold(L,b.limbs,-1,L.a*Math.PI,s.x,s.hw*.8,Math.sqrt(sc),i,0);
+    const P=b.limbs.slice(start);if(!P.length)return;let M=0,B=0,dir=0,S=0,forward=-99,tipY=99;
+    for(const p of P){const A=p.len*(p.w0+p.w1)/2,D=hyp(p.x1-s.x,p.y1-s.hw*.8),stiff=Math.min(1,p.h*1.4+1.6*p.w0/p.len),sin=Math.abs(Math.sin(p.abs));
+      flesh+=2*A;cost+=2*A*(1+.7*p.h+.4*p.m+.1*p.n);
+      M+=p.m*(1-.85*p.h)*A/(1+D/16);                       // muscle works best near the joint
+      B+=A*(.2+.8*stiff)*D/12;                             // broad, stiff surface far from the joint moves the most water
+      dir+=A*(.5+.5*Math.max(sin,-Math.cos(p.abs)));
+      drag+=(p.len*sin*(.25+.75*stiff)+p.w0*.5)*.0075/Math.sqrt(sc);
+      const q=p.n*Math.sqrt(A)*.16;N+=q;feel(q*2,p.x1,p.y1); // nerves sense where they are, so far apart means a better sense of direction
+      if(p.tip&&p.x1>forward){forward=p.x1;tipY=p.y1}
+      if(p.x1>front*.4&&p.w0<3*sc)b.comb+=p.len*(1-p.h)*(1-p.m)*.045}  // fine soft pieces near the mouth strain food from the water
+    const sum=P.reduce((a,p)=>a+p.len*(p.w0+p.w1)/2,0);M/=17;B/=17;dir/=sum;
+    const f=2*M*B/(M+B+.05)*dir;thrust+=f;effortM+=M*.8;lever+=f*(s.hw+P[0].len*Math.abs(Math.sin(P[0].abs)))/8;
+    // How this limb beats. Sideways limbs row: a power stroke, then a recovery that gives some of it back, more so if the limb is stiff.
+    // Trailing limbs beat like tails and push on both strokes, but also swing the rear from side to side. Long limbs beat slowly.
+    let side=0,tip=0,firm=0;for(const p of P){const A=p.len*(p.w0+p.w1)/2;side+=A*Math.abs(Math.sin(p.abs));firm+=A*p.h;tip=Math.max(tip,hyp(p.x1-s.x,p.y1-s.hw*.8));p.li=b.strokes.length}
+    side/=sum;b.strokes.push({F:f,row:side,tail:1-side,fold:.12+.45*firm/sum,rate:clamp(.55*Math.sqrt(M+.12)/(1+tip/13),.05,.42),off:L.ph*6.283+i*g.lag*6.283,x:s.x,y:s.hw*.8+P[0].len*Math.abs(Math.sin(P[0].abs))*.6});
+    for(const p of P)if(p.tip){const e=p.h*p.t*Math.min(1,p.len/7),f=clamp((p.x1+b.L*.15)/(b.L*.6),0,1);  // hard and pointed is sharp
+      b.spine+=e*.55;b.attack+=e*f*(.25+2.2*Math.min(1,M));
+      if(p.x1>front*.5)b.crack+=p.h*Math.min(1,M*1.5)*Math.min(1,p.w0/2.5)}  // hard, driven and near the mouth cracks pods
+    if(forward>front&&M>.06&&tipY<head.hw+14)b.reach=Math.max(b.reach,Math.min(30,forward-front))})});
+  area+=flesh*.8;const m=b.m=area/200;b.orn=male?g.orn:0;b.fan=g.fan; // a bigger, fuller tail weighs more on its owner than a few thin streamers
+  b.load=b.orn*(.3+.3*g.fan[0]+.2*g.fan[2]+.3*Math.max(0,g.fan[7]-.5)+.3*Math.max(0,g.fan[10]-.5));
+  b.crack=Math.min(1.4,b.crack+head.h*head.m*1.1);b.comb=Math.min(11,b.comb);b.attack=Math.min(2,b.attack+head.h*head.m*.35);b.spine=Math.min(2.5,b.spine);
+  b.armor=Math.min(.9,hard/(area)*1.15);b.nerve=N;b.noise=.34/(.25+N);b.faint=.27/(.25+N);b.sx=nx/nw;b.sy=Math.max(1.5,ny/nw);
+  b.maxW=maxW;b.mouth=head.hw+4-2.5*Math.min(1,b.crack);b.comb*=1-.7*Math.min(1,b.crack); // heavy cracking gear is clumsy with small specks
+  b.r=Math.max(maxW,b.L*.36);
+  drag+=.5+1.1*Math.min(1,maxW/b.L)+b.L/sc/300+.1*b.armor+.4*b.load;
+  b.speed=1.42*Math.pow(thrust,.6)/drag*Math.pow(sc,.25);b.turn=.085*lever/(1+Math.pow(b.L/sc/65,2));
+  // Water and weight. Heavy bodies start and stop slowly, long ones resist turning and side-slip, and wide limbs snag in weeds.
+  b.mass=2.5+6*m;b.dragF=drag*drag*.62/Math.sqrt(sc);b.dragS=1.2+b.L/maxW*.45;b.spin=1/(1.1+.9*m*(1+Math.pow(b.L/sc/55,2)));b.stiffTurn=1+Math.pow(b.L/sc/65,2);b.bend=.55+ripple*1.1;
+  b.span=b.limbs.reduce((a,p)=>Math.max(a,Math.abs(p.y1)*(.4+.6*p.h)),maxW);
+  b.effort=.034*(.15+Math.pow(effortM,1.5))*Math.pow(m,.3);
+  b.upkeep=.012+.0075*Math.pow(m,.75)+.002*N+.004*effortM+.016*b.load;
+  b.build=22+15*cost/200;b.eMax=112+42*m;b.gut=80+20*m;b.dig=(.6+.18*m)*(1+.9*g.diet);
+  b.plant=Math.pow(1-g.diet,1.05);b.meat=(.66+.29*Math.min(1,b.attack*1.8))*Math.pow(g.diet,.8); // sharp parts tear meat into something digestible
+           // a gut good at one food is poor at the other
+  b.pieces=b.limbs.length;b.tissue=b.limbs.reduce((a,p)=>[a[0]+p.h,a[1]+p.m,a[2]+p.n],[0,0,0]);
+  // A short numeric summary, used to judge whether two animals are similar enough to have young together.
+  const lc=g.segs.reduce((a,s)=>a+s.limbs.length,0);
+  b.key=[1.5*g.diet,.8*g.size,.1*g.segs.length,.13*lc,.02*Math.min(40,b.pieces),.25*b.speed,.35*b.attack,.4*b.armor,.18*N,.25*b.crack,.03*b.comb];
+  return b}
+const apart=(a,b)=>{let d=0;const p=a.b.key,q=b.b.key;for(let i=0;i<p.length;i++)d+=Math.abs(p[i]-q[i]);return d};
+// Could these two breed at all? Bodies must be alike, and each side's color must not repel the other's taste.
+const fertile=(a,b,lim)=>circ(a.g.likes,b.g.hue)+circ(b.g.likes,a.g.hue)>1.45&&apart(a,b)<lim;
+const SYL=['va','ro','li','mor','ta','ne','cu','bra','xi','pel','on','dri','sa','thy','gla','ce','lum','phi','zo','ar'];
+
+class World{
+  constructor(W,H,seed,cfg){
+    this.W=W;this.H=H;this.seed=seed;this.cfg=cfg;this.R=rng(seed);const R=this.R;
+    this.t=0;this.life=[];this.food=[];this.clouds=[];this.patches=[];this.rocks=[];this.weeds=[];this.matings=0;this.stock=[0,0,0];this.zones=[];
+    this.gw=Math.ceil(W/CELL);this.gh=Math.ceil(H/CELL);const n=this.gw*this.gh;
+    for(const k of['sFood','sMeat','sWeed','tmp','flow'])this[k]=new Float32Array(n);this.ground=new Uint8Array(n);
+    this.deaths=[];this.meals=[];this.hist=[];this.every=60;this.acc=0;this.id=0;this.species=[];this.all=[];this.spId=0;this.extinct=0;this.news=[];
+    // Ground: sunlit shallows, cold deeps, a winding current, rocks and weed beds.
+    this.river={y:R()*H,a:H*(.1+.1*R()),p:R()*6.28,w:H*.07};
+    for(let i=0;i<5;i++){let z,n=0;do z={k:i<3?SUN:COLD,x:R()*W,y:R()*H,r:80+R()*55};while(++n<40&&this.zones.some(o=>hyp(this.dx(o.x,z.x),this.dy(o.y,z.y))<(o.r+z.r)*1.08));this.zones.push(z)}
+    for(let i=0;i<9;i++)this.addRock(R()*W,R()*H,14+R()*26);
+    this.survey();
+    for(let i=0;i<5;i++)this.patches.push(this.newPatch());
+    for(let i=0;i<430;i++)this.sprout();
+    // Five unrelated founder species of simple bodies, each with males and females.
+    for(let k=0;k<5;k++){const hue=(k*72+R()*30)%360,g=this.founder(hue,.08+.09*k),sp=this.newSpecies(null,hue);
+      for(let i=0;i<44;i++){const c=this.make(i?this.mutate(g,.8):g,R()*W,R()*H,0,75,sp,i%2);c.age=R()*400|0;this.life.push(c)}}
+    this.record();
+  }
+  gauss(){return Math.sqrt(-2*Math.log(1-this.R()))*Math.cos(6.2832*this.R())}
+  riverY(x){const v=this.river;return v.y+Math.sin(x/this.W*6.2832+v.p)*v.a}
+  addRock(x,y,r){const n=9,p=[];for(let i=0;i<n;i++)p.push(.86+this.R()*.26);this.rocks.push({x,y,r,p})}
+  addWeed(x=this.R()*this.W,y=this.R()*this.H){this.weeds.push({x,y,r:45+this.R()*40})}
+  // Paint the ground map from the terrain list. Called again whenever terrain changes.
+  survey(){const{gw,gh,W,H}=this;while(this.weeds.length<this.cfg.shelter)this.addWeed();this.weeds.length=this.cfg.shelter;
+    for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=(i+.5)*CELL,y=(j+.5)*CELL,o=j*gw+i;let k=OPEN;
+      const hit=z=>hyp(this.dx(x,z.x),this.dy(y,z.y))<z.r;for(const z of this.zones)if(hit(z))k=z.k;for(const z of this.weeds)if(hit(z))k=WEED;
+      this.ground[o]=k;const d=Math.abs(this.dy(y,((this.riverY(x)%H)+H)%H));this.flow[o]=d<this.river.w?.55*(1-d/this.river.w*.6):0;this.sWeed[o]=0}
+    for(let n=0;n<60;n++)this.spread('sWeed',null,.05)}
+  cell(x,y){return Math.min(this.gh-1,y/CELL|0)*this.gw+Math.min(this.gw-1,x/CELL|0)}
+  newPatch(){return{x:this.R()*this.W,y:this.R()*this.H,s:22+this.R()*30,left:900+this.R()*2000}}
+  bud(){const R=this.R,u=()=>R();return{l:.1+.3*u(),w:.1+.4*u(),t:u(),h:u()*u(),m:u(),n:u()*u(),a:u(),rep:1,curl:(u()-.5)*.6,sh:.3+.5*u(),ph:u(),both:0,kids:[]}}
+  founder(hue,diet){const R=this.R,q=(m,s)=>clamp(m+this.gauss()*s,0,1),g={base:q(.45,.1),share:q(.4,.1),diet:q(diet,.03),size:q(.25,.08),hue,likes:hue,orn:q(.1,.02),gait:R(),lag:R(),taste:.5,choosy:.3,alike:.4,brood:q(.4,.1),segs:[]};
+    g.fan=Array.from({length:FAN},()=>R());g.fancy=g.fan.map(v=>clamp(v+this.gauss()*.08,0,1));
+    for(const k of WIRE)g[k]=clamp(this.gauss()*.18,-1,1);
+    g.plantX=q(.6,.1);g.mateX=q(.45,.1); // founders already turn, weakly, toward food and mates
+    const n=2+(R()*2|0);for(let i=0;i<n;i++)g.segs.push({w:q(.42,.1),l:q(.45,.1),h:q(.1,.05),m:q(.35,.1),n:q(.72,.08),limbs:[]});
+    const L=this.bud();L.l=q(.45,.12);L.w=q(.35,.12);L.m=q(.72,.08);L.a=q(.72,.12);L.h=q(.12,.06);g.segs[n-1].limbs.push(L);if(R()<.5)g.segs[0].limbs.push(this.bud());return g}
+  // A child takes each gene from one parent or the other. Trunks are lined up head first, and a segment keeps its limbs.
+  cross(p,q){const R=this.R,g={};for(const k in p)if(k!=='segs')g[k]=Array.isArray(p[k])?p[k].map((v,i)=>R()<.5?v:q[k][i]):R()<.5?p[k]:q[k];
+    const n=(R()<.5?p:q).segs.length;g.segs=[];for(let i=0;i<n;i++){const a=p.segs[i],b=q.segs[i];g.segs.push(!b||(a&&R()<.5)?a:b)}return g}
+  mutate(p,amt=1){const R=this.R,m=this.cfg.mutation*amt,t=(v,sd,lo=0,hi=1)=>R()<.3?clamp(v+this.gauss()*sd*m,lo,hi):v,turn=(v,sd)=>R()<.5?(v+this.gauss()*sd*m+360)%360:v;
+    const g={base:t(p.base,.08),share:t(p.share,.08),diet:t(p.diet,.08),size:t(p.size,.07),hue:turn(p.hue,7),likes:turn(p.likes,7),orn:t(p.orn,.1),gait:t(p.gait,.12),lag:t(p.lag,.1),taste:t(p.taste,.14),choosy:t(p.choosy,.1),alike:t(p.alike,.12),brood:t(p.brood,.1)};
+    // Tail genes mostly shift a little, and once in a while jump to something new. Tastes shift the same way.
+    const style=a=>a.map(v=>R()<.02*m?R():t(v,.09));g.fan=style(p.fan);g.fancy=style(p.fancy);
+    for(const k of WIRE)g[k]=t(p[k],.16,-1);
+    const limb=(L,d)=>{const q={l:t(L.l,.1),w:t(L.w,.1),t:t(L.t,.14),h:t(L.h,.12),m:t(L.m,.12),n:t(L.n,.12),a:t(L.a,.08),rep:L.rep,curl:t(L.curl,.15,-1),sh:t(L.sh,.1),ph:t(L.ph,.15),both:L.both,kids:[]};if(L.tag!==undefined)q.tag=L.tag;
+      if(R()<.035*m)q.rep=clamp(q.rep+(R()<.55?1:-1),1,6);if(R()<.01*m)q.both^=1;
+      for(const K of L.kids)if(R()>.03*m)q.kids.push(limb(K,d+1));
+      if(d<3&&R()<.025*m){const K=R()<.5?this.bud():{...q,kids:[]};K.both=R()<.5?1:0;K.l*=.8;q.kids.push(K)}return q};
+    g.segs=p.segs.map(s=>{const q={w:t(s.w,.08),l:t(s.l,.08),h:t(s.h,.1),m:t(s.m,.1),n:t(s.n,.1),limbs:[]};if(s.tag!==undefined)q.tag=s.tag;
+      for(const L of s.limbs){if(R()<.025*m)continue;q.limbs.push(limb(L,0));if(R()<.015*m&&s.limbs.length<4)q.limbs.push(limb(L,0))}
+      if(q.limbs.length<4&&R()<.03*m)q.limbs.push(this.bud());return q});
+    // Whole segments can be copied, lost, or lend a copy of a limb to a neighbor.
+    const S=g.segs,at=()=>R()*S.length|0,dup=x=>JSON.parse(JSON.stringify(x));
+    if(R()<.04*m&&S.length<MAXSEG){const i=at();S.splice(i,0,dup(S[i]))}
+    if(R()<.035*m&&S.length>1)S.splice(at(),1);
+    if(R()<.03*m){const a=S[at()],b=S[at()];if(a.limbs.length&&b.limbs.length<4)b.limbs.push(dup(a.limbs[R()*a.limbs.length|0]))}
+    return g}
+  newSpecies(parent,hue){const sp={id:++this.spId,parent,hue:(hue+360)%360,born:this.t,end:0,n:0,peak:0,name:'',ate:[0,0,0],into:null,where:[0,0,0,0],fell:{}};this.species.push(sp);return sp}
+  leave(sp,into){if(--sp.n<=0){this.species.splice(this.species.indexOf(sp),1);sp.end=this.t;sp.into=into||null;if(sp.name){if(into)this.news.push(sp.name+' has merged into '+(into.name||'another species'));else{this.extinct++;this.news.push(sp.name+' is extinct')}}}}
+  join(c,sp){c.sp=sp;if(++sp.n>sp.peak)sp.peak=sp.n}
+  // Species are groups that could interbreed, directly or through a chain of others. A group cut off from the rest becomes a
+  // new species, and two that drift back within reach of each other merge.
+  sortSpecies(){const A=this.life,n=A.length,up=A.map((_,i)=>i),find=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=find(i),b=find(j);if(a!==b&&fertile(A[i],A[j],A[i].sp===A[j].sp?LINK:.15))up[a]=b}
+    const G=new Map();A.forEach((c,i)=>{const k=find(i);G.has(k)?G.get(k).push(c):G.set(k,[c])});
+    const groups=[...G.values()].sort((a,b)=>b.length-a.length),kept=new Set();
+    for(const M of groups){const tally=new Map();for(const c of M)tally.set(c.sp,(tally.get(c.sp)||0)+1);
+      const old=[...tally].sort((a,b)=>b[1]-a[1])[0][0];let to=old;
+      if(kept.has(old)){if(M.length<NAMED)continue;let x=0,y=0;for(const c of M){x+=Math.cos(c.g.hue*Math.PI/180);y+=Math.sin(c.g.hue*Math.PI/180)}to=this.newSpecies(old,Math.atan2(y,x)*180/Math.PI)}
+      kept.add(to);for(const c of M)if(c.sp!==to&&(to!==old||tally.get(c.sp)>=1)){const was=c.sp;this.join(c,to);this.leave(was,to)}}
+    for(const s of this.species){if(!s.name&&s.n>=NAMED)this.christen(s,A.find(c=>c.sp===s));let x=0,y=0;for(const c of A)if(c.sp===s){x+=Math.cos(c.g.hue*Math.PI/180);y+=Math.sin(c.g.hue*Math.PI/180)}s.hue=(Math.atan2(y,x)*180/Math.PI+360)%360}}
+  christen(sp,c){sp.rep=c;const b=c.b,g=c.g,T=[[g.orn>.45,'plumosus'],[b.attack>.5,'ferox'],[b.spine>.8,'spinosus'],[b.armor>.35,'loricatus'],[b.limbs.some(p=>p.par>=0&&p.root>=0&&g.segs[p.root].limbs.some(l=>l.kids.length)),'ramosus'],[g.segs.some(s=>s.limbs.some(l=>l.rep>2)),'cirratus'],[b.comb>4,'pectinatus'],[b.nerve>1,'sensilis'],[b.reach>12,'porrectus'],[g.segs.length>5,'longus'],[g.size>.6,'grandis'],[b.speed>2,'celer'],[b.pieces>9,'multipes'],[g.size<.12,'minor'],[b.pieces<2,'nudus'],[true,'simplex'],[true,'novus'],[true,'alter']].filter(t=>t[0]).map(t=>t[1]);
+    let a=sp.parent;while(a&&!a.name)a=a.parent;const R=this.R,used=new Set(this.all.map(s=>s.name));let genus=a&&R()<.75?a.name.split(' ')[0]:'';
+    for(let i=0;i<9;i++){if(!genus){genus=SYL[R()*SYL.length|0]+SYL[R()*SYL.length|0]+['nus','ra','don','lla','ptera','x'][R()*6|0];genus=genus[0].toUpperCase()+genus.slice(1)}
+      const e=T.find(e=>!used.has(genus+' '+e));if(e){sp.name=genus+' '+e;break}genus=''}
+    sp.name||=genus+' '+sp.id;sp.gen=c.gen;this.all.push(sp);if(a)this.news.push(sp.name+' has split from '+a.name)}
+  make(g,x,y,gen,energy,sp,male){const b=grow(g,male);const c={id:++this.id,g,b,wire:WIRE.map(k=>g[k]),sp,male,x,y,a:this.R()*6.2832,gen,hue:g.hue,energy:Math.min(energy,b.eMax),gut:0,ground:OPEN,
+    health:1,age:0,end:(1400+300*g.size)*(.8+.4*this.R()),L:0,Rr:0,ph:this.R()*6,ate:[0,0,0],kills:0,kids:0,hurt:0,prey:null,threat:null,mate:null,call:null,wait:0,rest:0,crowd:0,el:0,er:0,u:0,v:0,va:0};
+    this.join(c,sp);if(!sp.name&&sp.n>=NAMED)this.christen(sp,c);return c}
+  // Different places grow different food: loose specks in sun and drifting patches, tough pods in weeds, and specks wedged into rocks.
+  sprout(x,y){if(this.food.length>1900)return;const R=this.R,C=this.stock;let tough=0,s=.7+R()*.6,wedge=false;
+    if(x===undefined){const r=R(),disc=(z,q)=>{const a=R()*6.28,d=q*Math.sqrt(R())*z.r;x=z.x+Math.cos(a)*d;y=z.y+Math.sin(a)*d};
+      if(r<.2)disc(this.zones[R()*3|0],1);
+      else if(r<.46&&this.weeds.length){if(C[1]>130)return;disc(this.weeds[R()*this.weeds.length|0],.95);tough=.5;s*=2}
+      else if(r<.63){if(C[2]>110)return;const k=this.rocks[R()*this.rocks.length|0],a=R()*6.28,d=k.r-3-R()*Math.min(15,k.r-6);x=k.x+Math.cos(a)*d;y=k.y+Math.sin(a)*d;s*=1.8;wedge=true}
+      else{const p=this.patches[R()*this.patches.length|0];x=p.x+this.gauss()*p.s;y=p.y+this.gauss()*p.s}}
+    if(!tough&&!wedge&&C[0]>480)return;x=this.wx(x);y=this.wy(y);if(!wedge)for(const k of this.rocks)if(hyp(k.x-x,k.y-y)<k.r)return;
+    this.food.push({x,y,s,tough,wedge,meat:0,by:null,t:this.t,gone:0,next:null})}
+  wx(x){return x<0?x+this.W:x>=this.W?x-this.W:x} wy(y){return y<0?y+this.H:y>=this.H?y-this.H:y}
+  dx(a,b){const d=b-a,h=this.W/2;return d>h?d-this.W:d<-h?d+this.W:d}
+  dy(a,b){const d=b-a,h=this.H/2;return d>h?d-this.H:d<-h?d+this.H:d}
+  get famine(){return this.cfg.famine&&this.t%5400>4000}
+  smell(s,x,y){x=this.wx(x)/CELL-.5;y=this.wy(y)/CELL-.5;const{gw,gh}=this,i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j,
+    i0=(i+gw)%gw,i1=(i+1)%gw,j0=(j+gh)%gh*gw,j1=(j+1)%gh*gw;
+    return Math.log(1+20*((s[j0+i0]*(1-u)+s[j0+i1]*u)*(1-v)+(s[j1+i0]*(1-u)+s[j1+i1]*u)*v))/3}
+  toxin(x,y){let q=1e9;const W=this.W,H=this.H;
+    for(const c of this.clouds){let a=Math.abs(c.x-x),b=Math.abs(c.y-y);if(a>W/2)a=W-a;if(b>H/2)b=H-b;const d=Math.sqrt(a*a+b*b)-c.r*.8;if(d<q)q=d}
+    return q>300?0:q<0?1:Math.exp(-q/45)}
+  spread(key,meat,amt){const{gw,gh,tmp:t}=this,s=this[key];
+    if(meat===null){for(let i=0;i<s.length;i++)if(this.ground[i]===WEED)s[i]+=amt}
+    else for(const f of this.food)if(f.meat===meat)s[this.cell(f.x,f.y)]+=amt*f.s;
+    for(let j=0;j<gh;j++){const n=(j+gh-1)%gh*gw,q=(j+1)%gh*gw,o=j*gw;for(let i=0;i<gw;i++)
+      t[o+i]=.191*(s[o+i]+s[n+i]+s[q+i]+s[o+(i?i-1:gw-1)]+s[o+(i<gw-1?i+1:0)])}
+    this[key]=t;this.tmp=s}
+  // Every body becomes carrion worth what it still held: part of the tissue its parent paid for, plus unspent energy and food.
+  // So a carcass never holds more than went into the animal, and one that starved leaves little.
+  die(c,why,by){c.dead=why;this.deaths.push({t:this.t,why});c.sp.fell[why]=(c.sp.fell[why]||0)+1;const n=2+Math.round(c.b.m),e=(.9*c.b.build+Math.max(0,c.energy)+c.gut)/n;
+    for(let i=0;i<n;i++)this.food.push({x:this.wx(c.x+this.gauss()*6),y:this.wy(c.y+this.gauss()*6),s:e/9,tough:0,wedge:false,meat:1,by:by||null,t:this.t,gone:0,next:null});
+    this.leave(c.sp)}
+  cull(keep){this.life.sort(()=>Math.random()-.5).slice(keep).forEach(c=>this.die(c,'wiped out'));this.life=this.life.filter(c=>!c.dead)}
+  // How close a cached neighbour feels at a point. Weeds muffle it, open sunlight gives it away.
+  near(o,x,y,range){if(!o||o.dead)return 0;const d=hyp(this.dx(x,o.x),this.dy(y,o.y));return Math.exp(-d/(range||(o.ground===WEED?16:o.ground===SUN?60:42)))}
+  look(c,G,bw,bh){const bx=c.x/64|0,by=c.y/64|0;let p=1e9,q=1e9,z=1e9,near=0;c.prey=c.threat=c.mate=null;const grown=c.age>110;
+    for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)for(let o=G[(by+j+bh)%bh*bw+(bx+i+bw)%bw];o;o=o.next){if(o===c)continue;
+      let d=hyp(this.dx(c.x,o.x),this.dy(c.y,o.y));if(d>200)continue;
+      if(o.sp===c.sp){if(d<85)near++;if(grown&&o.male!==c.male&&o.age>110&&d<z){z=d;c.mate=o}continue}
+      if(o.ground===WEED)d*=2.6;else if(o.ground===SUN)d*=.7;d/=1+.9*o.b.load; // ornaments give their owner away
+      if(d<p&&d<130){p=d;c.prey=o}if(o.b.attack>.12&&o.g.diet>.22&&d<q&&d<130){q=d;c.threat=o}}
+    c.crowd=near;
+    // With no mate in range, an adult now and then hears one of its own kind calling from anywhere in the dish.
+    if(grown&&!c.mate&&(this.t+c.id)%64<4){let far=1e9;c.call=null;for(const o of this.life)if(o.sp===c.sp&&o.male!==c.male&&o.age>110&&!o.dead){const d=hyp(this.dx(c.x,o.x),this.dy(c.y,o.y));if(d<far){far=d;c.call=o}}}}
+  // How attractive a male is to a female: his color, how alike they are if she cares, and his tail, both how big it is
+  // and how close it comes to the style she fancies, which only a well-fed male can show in full.
+  charm(f,o){const show=o.b.orn*(.35+.65*Math.min(1,o.energy/o.b.eMax/.7));return .5*circ(f.g.likes,o.g.hue)+show*5*(f.g.taste-.5)-.8*f.g.alike*apart(f,o)}
+  // How far his tail is from the style she fancies. This ranks suitors but never rules one out.
+  clash(f,o){let d=0;for(let i=0;i<FAN;i++)d+=Math.abs(f.g.fancy[i]-o.g.fan[i]);return d/FAN*34*(.2+o.b.orn)}
+  // She compares the males nearby and takes the best, if he meets her standard. The standard drops the longer she waits.
+  choose(f,G,bw,bh){let best=null,top=-1e9;const bar=2*f.g.choosy-.2-f.wait*.006;const bx=f.x/64|0,by=f.y/64|0;f.wait+=4;
+    for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)for(let o=G[(by+j+bh)%bh*bw+(bx+i+bw)%bw];o;o=o.next){if(!o.male||o.dead||o.age<=110||o.rest>this.t)continue;
+      const X=this.dx(f.x,o.x),Y=this.dy(f.y,o.y);if(X*X+Y*Y>16000||!fertile(f,o,o.sp===f.sp?MATE:.15))continue;const s=this.charm(f,o);if(s<bar)continue;const rank=s-this.clash(f,o);if(rank>top){top=rank;best=o}}
+    return best}
+  step(){
+    const{W,H,cfg}=this,R=this.R;this.t++;
+    while(this.clouds.length<cfg.toxin)this.clouds.push({x:R()*W,y:R()*H,r:50+R()*45,a:R()*6.28});this.clouds.length=cfg.toxin;
+    if(this.weeds.length!==cfg.shelter)this.survey();
+    this.acc+=cfg.food*2.05*(W*H/1e6)*(this.famine?.45:1);while(this.acc>1){this.acc--;this.sprout()}
+    this.patches.forEach((p,i)=>{if(--p.left<0)this.patches[i]=this.newPatch()});
+    if(this.t%2)this.spread('sFood',0,.05);else this.spread('sMeat',1,.12);
+    for(const c of this.clouds){c.a+=(R()-.5)*.1;c.x=this.wx(c.x+Math.cos(c.a)*.25);c.y=this.wy(c.y+Math.sin(c.a)*.25)}
+    const bw=Math.ceil(W/32),bh=Math.ceil(H/32),B=(this.bins??=new Array(bw*bh)).fill(null),gw=Math.ceil(W/64),gh=Math.ceil(H/64),G=(this.herd??=new Array(gw*gh)).fill(null);
+    const C=this.stock=[0,0,0];for(const f of this.food){if(!f.meat)C[f.tough?1:f.wedge?2:0]++;const v=f.wedge?0:this.flow[this.cell(f.x,f.y)];if(v)f.x=this.wx(f.x+v);if(f.meat&&this.t-f.t>900){f.gone=1;continue}
+      const k=(f.y/32|0)*bw+(f.x/32|0);f.next=B[k];B[k]=f}
+    for(const c of this.life){const k=(c.y/64|0)*gw+(c.x/64|0);c.next=G[k];G[k]=c}
+    const born=[];
+    for(const c of this.life){if(c.dead)continue;const g=c.g,b=c.b;c.age++;
+      const o=this.cell(c.x,c.y),gr=c.ground=this.ground[o],cold=gr===COLD;
+      if((this.t+c.id)%4===0)this.look(c,G,gw,gh);
+      // Sense at the average position of this body's nerves, left and right. Few nerves mean a noisy signal, and faint smells go unnoticed.
+      const ca=Math.cos(c.a),sa=Math.sin(c.a),px=b.sx,py=b.sy,lx=c.x+ca*px+sa*py,ly=c.y+sa*px-ca*py,rx=c.x+ca*px-sa*py,ry=c.y+sa*px+ca*py;
+      const h=2.5*(.25+.75*(1-c.gut/b.gut));let go=g.base,veer=0;const z=b.noise,y0=b.faint;
+      // Total smell sets effort. The contrast between left and right sets the turn, so widely spaced senses steer better.
+      // The error lingers instead of flickering, so a poorly wired animal is led astray for a while at a time.
+      c.el=c.el*.97+(R()-.5)*.3;c.er=c.er*.97+(R()-.5)*.3;const el=c.el*z,er=c.er*z;
+      const wire=c.wire,feel=(k,l,r,w)=>{l=Math.max(0,l-y0);r=Math.max(0,r-y0);const S=wire[k],X=wire[k+1];
+        go+=w*.25*(S+X)*(l+r);if(l+r===0)return;l=Math.max(0,l+el);r=Math.max(0,r+er);veer+=w*(X-S)*.8*(r-l)/(l+r+.12)*Math.min(1,(l+r)*4)};
+      feel(0,this.smell(this.sFood,lx,ly),this.smell(this.sFood,rx,ry),h);
+      feel(2,this.smell(this.sMeat,lx,ly),this.smell(this.sMeat,rx,ry),h);
+      if(c.prey)feel(4,this.near(c.prey,lx,ly),this.near(c.prey,rx,ry),h*1.3);
+      feel(6,Math.max(this.toxin(lx,ly),this.near(c.threat,lx,ly)),Math.max(this.toxin(rx,ry),this.near(c.threat,rx,ry)),3);
+      feel(8,this.smell(this.sWeed,lx,ly),this.smell(this.sWeed,rx,ry),1.5);
+      if(c.mate&&!c.mate.dead&&c.energy>b.eMax*.5)feel(10,this.near(c.mate,lx,ly,110),this.near(c.mate,rx,ry,110),2);
+      else if(c.call&&!c.call.dead&&c.energy>b.eMax*.45){const o=c.call,q=Math.atan2(this.dy(c.y,o.y),this.dx(c.x,o.x))-c.a;veer+=Math.max(0,g.mateX-g.mateS)*.8*Math.sin(q);go+=.15}
+      veer=clamp(veer,-1,1);c.L=clamp(go+veer/2,0,1);c.Rr=clamp(go-veer/2,0,1);
+      // Swim. Weeds snag wide bodies, cold slows everyone, the current carries everyone.
+      // Every limb pushes the body at its own rhythm. The sum of those pushes, and where on the body they act, moves and turns it.
+      const drive=(c.L+c.Rr)/2;c.ph+=.15+.85*drive;let push=.1*drive+b.ripple*drive,slip=0,twist=veer*b.bend+b.ripple*drive*.6*Math.cos(c.ph*.16);
+      for(const q of b.strokes)for(let d=-1;d<2;d+=2){const D=d<0?c.L:c.Rr;if(D<.02)continue;const f=c.ph*q.rate+q.off+(d>0?g.gait*3.1416:0),sn=Math.sin(f),
+          fwd=q.F*D*(q.row*3.6*(sn>0?sn:q.fold*sn)+q.tail*2.3*sn*sn)*.5,lat=-d*q.F*D*q.tail*Math.cos(f)*.5;
+        push+=fwd;slip+=lat;twist+=(-d*q.y*fwd*2.5+q.x*lat*.35)/8}
+      if(cold){push*=.55;twist*=.7}
+      c.u+=(push-b.dragF*c.u*(Math.abs(c.u)+.12))/b.mass*1.6;c.v+=(slip-b.dragS*c.v)/b.mass;
+      c.va+=(.085*twist/b.stiffTurn-c.va)*b.spin;c.a+=c.va+(R()-.5)*.06;
+      const snag=gr===WEED?clamp(1-b.span/42,.3,.88):1,ax=Math.cos(c.a),ay=Math.sin(c.a);
+      c.x=this.wx(c.x+(ax*c.u-ay*c.v)*snag+this.flow[o]);c.y=this.wy(c.y+(ay*c.u+ax*c.v)*snag);
+      for(const k of this.rocks){const X=this.dx(k.x,c.x),Y=this.dy(k.y,c.y),q=k.r+b.maxW,d=X*X+Y*Y;if(d<q*q&&d>0){const e=Math.sqrt(d);c.x=this.wx(k.x+X/e*q);c.y=this.wy(k.y+Y/e*q);c.a+=.08;c.u*=.8}}
+      const dig=Math.min(c.gut,b.dig*(cold?.7:1),Math.max(0,b.eMax-c.energy));c.gut-=dig;c.energy+=dig-b.upkeep*(cold?.45:1)-b.effort*drive*drive;
+      c.hurt*=.9;let bad=false;
+      for(const k of this.clouds){const X=this.dx(c.x,k.x),Y=this.dy(c.y,k.y);if(X*X+Y*Y<k.r*k.r){c.health-=.022*(1-.95*b.armor)/Math.max(.5,b.m);c.hurt=1;bad=true}}
+      // Sickness spreads among crowded animals of one species, so being common is a risk and being rare is a refuge.
+      const sick=c.crowd>3?.0018*(c.crowd-3)*c.sp.n/this.life.length:0;c.health-=sick;
+      if(c.health<1&&!bad&&c.hurt<.3){c.health=Math.min(1,c.health+.0015);c.energy-=.005}
+      if(c.health<=0){this.die(c,bad?'poisoned':sick?'sick':'poisoned');continue}if(c.energy<=0){this.die(c,'starved');continue}if(c.age>c.end){this.die(c,'old age');continue}
+      // Females breed when they have stored enough. She pays for the child's body and gives it part of what is left.
+      if(!c.male&&c.age>110&&c.energy>b.eMax*(.45+.3*g.brood)&&(this.t+c.id)%4===0&&this.life.length+born.length<MAXLIFE){const o=this.choose(c,G,gw,gh);
+        if(o){const n=1+Math.round(3*g.brood);let made=0;for(let i=0;i<n;i++){const G2=this.mutate(this.cross(g,o.g)),male=R()<.5?1:0,cost=grow(G2,male).build;
+          if(c.energy<cost+18)break;const give=(c.energy-cost)*(.2+.45*g.share)/Math.sqrt(n-i);c.energy-=give+cost;made++;
+            const k=this.make(G2,this.wx(c.x-ca*b.L+this.gauss()*4),this.wy(c.y-sa*b.L+this.gauss()*4),Math.max(c.gen,o.gen)+1,give,c.sp,male);k.parent=c.id;born.push(k)}
+          if(made){c.kids+=made;o.kids+=made;c.wait=0;o.rest=this.t+20;this.matings++}}}
+      if(c.gut>=b.gut-3)continue;
+      // Eat what the mouth touches, what combs sweep in, and what a driven limb can hook from straight ahead.
+      const ux=Math.cos(c.a),uy=Math.sin(c.a),x=this.wx(c.x+ux*b.L*.4),y=this.wy(c.y+uy*b.L*.4),q=b.mouth+b.comb,qq=q*q,bx=x/32|0,by=y/32|0,span=q+b.reach>30?2:1;
+      for(let j=-span;j<=span;j++)for(let i=-span;i<=span;i++)for(let f=B[(by+j+bh)%bh*bw+(bx+i+bw)%bw];f;f=f.next)
+        if(!f.gone&&c.gut<b.gut-3){const ef=f.meat?b.meat:b.plant;if(ef<.08)continue;const X=this.dx(x,f.x),Y=this.dy(y,f.y);let hit=X*X+Y*Y<(f.meat||f.wedge?b.mouth*b.mouth:qq);
+          if(!hit&&b.reach){const u=X*ux+Y*uy,v=Math.abs(Y*ux-X*uy);hit=u>0&&u<b.reach+b.mouth&&v<4}
+          if(hit&&f.tough&&R()>Math.pow(b.crack/f.tough,4))continue;
+          if(hit){f.gone=1;const v=9*f.s*ef*(f.meat?1:7),w=!f.meat?0:f.by===c.sp?2:1;c.gut=Math.min(b.gut,c.gut+v);c.ate[w]+=v;c.sp.ate[w]+=v;this.meals.push({t:this.t,w,v})}}
+      // Any sharp part that can be driven forward wounds, given a taste for meat. Armor blunts it, and the victim's own spines answer it.
+      const v=c.prey;if(v&&!v.dead&&b.attack>.12&&g.diet>.22){const X=this.dx(x,v.x),Y=this.dy(y,v.y),z=b.mouth+b.reach*.5+v.b.r*.8;if(X*X+Y*Y<z*z){
+        const hit=.24*b.attack*(1-.92*v.b.armor)/Math.sqrt(Math.max(.4,v.b.m))*(v.ground===WEED?.6:1);v.health-=hit;v.hurt=1;c.energy-=.02;
+        // A bite also tears off some of the victim's own reserves. They move from one body to the other; none are made.
+        const torn=Math.min(v.energy*.9,hit*.5*v.energy,Math.max(0,b.gut-c.gut));if(torn>0){v.energy-=torn;const e=torn*b.meat;c.gut+=e;c.ate[2]+=e;c.sp.ate[2]+=e;this.meals.push({t:this.t,w:2,v:e})}
+        const back=v.b.spine+.3*v.b.attack;if(back){c.health-=.07*back*(1-.9*b.armor)/Math.sqrt(b.m);c.hurt=1}
+        if(v.health<=0){c.kills++;this.die(v,'eaten',c.sp)}
+        if(c.health<=0)this.die(c,'fought')}}
+    }
+    this.food=this.food.filter(f=>!f.gone);this.life=this.life.filter(c=>!c.dead).concat(born);
+    if(this.t%240===0)this.sortSpecies();if(this.t%this.every===0)this.record();
+  }
+  // What a species, or one animal, actually lives on.
+  static role(a){const t=a[0]+a[1]+a[2];if(t<15)return'Unfed so far';const p=a[0]/t,k=a[2]/t;return p>.75?'Grazer':k>.45?'Hunter':p<.35?(k>.2?'Hunter and scavenger':'Scavenger'):'Omnivore'}
+  // How this body mostly gets about.
+  static swim(c){const b=c.b;let row=0,tail=0;for(const q of b.strokes){row+=q.F*q.row;tail+=q.F*q.tail}const top=Math.max(row,tail,b.ripple);if(top<.12)return'Barely swims, mostly drifts';
+    if(top===b.ripple)return'Swims by rippling its body';const w=c.g.gait<.33?'together':c.g.gait>.67?'alternately':'slightly out of step';return top===row?`Rows, sides beating ${w}`:`Beats its trailing limbs ${w}`}
+  static traits(c){const b=c.b,g=c.g;return[g.diet,b.attack>.12&&g.diet>.22?1:0,b.speed,b.pieces*2,g.orn,g.taste]}
+  static stats(l){if(!l.length)return null;const T=l.map(World.traits);return T[0].map((_,i)=>T.reduce((s,t)=>s+t[i],0)/l.length)}
+  static gen(l){return l.length?l.reduce((s,c)=>s+c.gen,0)/l.length:0}
+  record(){const sp={};let k=0;for(const c of this.life)c.sp.where[c.ground]++;for(const s of this.species)if(s.name){sp[s.id]=s.n;k++}
+    this.hist.push({t:this.t,n:this.life.length,k,gen:World.gen(this.life),s:World.stats(this.life),famine:this.famine,sp});
+    if(this.hist.length>480){this.hist=this.hist.filter((_,i)=>i%2===0);this.every*=2}
+    this.deaths=this.deaths.filter(d=>d.t>this.t-3000);this.meals=this.meals.filter(d=>d.t>this.t-3000);
+    for(const s of this.species)for(let i=0;i<3;i++)s.ate[i]*=.96}
+  // Everything needed to carry on later, as plain data. Bodies and smells near an animal are worked out again on loading.
+  pack(){const sps=new Set([...this.species,...this.all]);for(const s of sps){if(s.parent)sps.add(s.parent);if(s.into)sps.add(s.into)}
+    const {W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,rocks,weeds,clouds,patches,hist,stock}=this,list=[...sps].sort((a,b)=>a.id-b.id);
+    return{v:1,W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,rocks,weeds,clouds,patches,hist,stock,rng:this.R.state(),cfg:{...this.cfg},
+      sFood:[...this.sFood],sMeat:[...this.sMeat],all:this.all.map(s=>s.id),live:this.species.map(s=>s.id),
+      sp:list.map(s=>({id:s.id,p:s.parent?.id||0,i:s.into?.id||0,hue:s.hue,born:s.born,end:s.end,n:s.n,peak:s.peak,name:s.name,ate:s.ate,where:s.where,fell:s.fell,gen:s.gen||0,rep:s.rep?{g:s.rep.g,male:s.rep.male}:null})),
+      food:this.food.map(f=>[f.x,f.y,f.s,f.tough,+f.wedge,f.meat,f.by?.id||0,f.t]),deaths:this.deaths.map(d=>[d.t,d.why]),
+      meals:[0,1,2].map(k=>this.meals.reduce((a,m)=>a+(m.w===k?m.v:0),0)),
+      life:this.life.map(c=>({g:c.g,s:c.sp.id,m:c.male,q:[c.id,c.x,c.y,c.a,c.gen,c.energy,c.gut,c.health,c.age,c.end,c.ph,c.kills,c.kids,c.wait,c.rest,c.u,c.v,c.va,c.el,c.er,c.parent||0],ate:c.ate}))}}
+  static unpack(d){if(d?.v!==1||!Array.isArray(d.life))throw new Error('Not a saved dish');const w=Object.create(World.prototype);
+    for(const k of['W','H','seed','t','every','acc','id','spId','extinct','matings','river','zones','rocks','weeds','clouds','patches','hist','stock'])w[k]=d[k];
+    w.cfg=d.cfg;w.R=rng(d.rng);w.news=[];w.gw=Math.ceil(w.W/CELL);w.gh=Math.ceil(w.H/CELL);const n=w.gw*w.gh;
+    for(const k of['sWeed','tmp','flow'])w[k]=new Float32Array(n);w.sFood=Float32Array.from(d.sFood);w.sMeat=Float32Array.from(d.sMeat);w.ground=new Uint8Array(n);w.survey();
+    const S=new Map(d.sp.map(s=>[s.id,{id:s.id,hue:s.hue,born:s.born,end:s.end,n:0,peak:s.peak,name:s.name,ate:s.ate,where:s.where,fell:s.fell,gen:s.gen,parent:null,into:null,rep:s.rep?{g:s.rep.g,male:s.rep.male,b:grow(s.rep.g,s.rep.male),kids:0}:null}]));
+    for(const s of d.sp){const o=S.get(s.id);o.parent=S.get(s.p)||null;o.into=S.get(s.i)||null}
+    w.all=d.all.map(i=>S.get(i));w.species=d.live.map(i=>S.get(i));
+    w.food=d.food.map(f=>({x:f[0],y:f[1],s:f[2],tough:f[3],wedge:!!f[4],meat:f[5],by:S.get(f[6])||null,t:f[7],gone:0,next:null}));
+    w.deaths=d.deaths.map(x=>({t:x[0],why:x[1]}));w.meals=d.meals.map((v,k)=>({t:w.t,w:k,v}));const top=w.id;
+    w.life=d.life.map(o=>{const q=o.q,sp=S.get(o.s),c=w.make(o.g,q[1],q[2],q[4],q[5],sp,o.m);
+      Object.assign(c,{id:q[0],a:q[3],gut:q[6],health:q[7],age:q[8],end:q[9],ph:q[10],kills:q[11],kids:q[12],wait:q[13],rest:q[14],u:q[15],v:q[16],va:q[17],el:q[18],er:q[19],parent:q[20],ate:o.ate});return c});
+    w.id=top;w.R=rng(d.rng);return w}
+}
+{
+const $=i=>document.getElementById(i),css=(e,v)=>getComputedStyle(e).getPropertyValue(v).trim();
+const PRE={Balanced:{food:1.1,toxin:3,shelter:5,mutation:.2,famine:true},Exposed:{food:1.1,toxin:2,shelter:0,mutation:.2,famine:false},Toxic:{food:1.1,toxin:8,shelter:4,mutation:.2,famine:false},Lean:{food:.6,toxin:1,shelter:5,mutation:.2,famine:true},Lush:{food:1.6,toxin:0,shelter:9,mutation:.2,famine:false}};
+const SL=[['food','Food growth',.3,2,.1],['shelter','Weed beds',0,14,1],['toxin','Toxic clouds',0,14,1],['mutation','Mutation strength',0,3,.1]];
+const P0=v=>Math.round(v*100)+'%',N1=v=>v.toFixed(1),N0=v=>v.toFixed(0);
+const TR=[['Population','Everything alive',50,N0],['Species','Kinds alive with a name',4,N0],['Taste for meat','How far guts have shifted from plants',1,P0],['Able to wound','Sharp parts and a gut for meat',1,P0],['Top speed','What the average body can manage',2,N1],['Limb pieces','Pieces of limb on the average body',10,N0],['Male ornament','Strength of the genes for it',1,P0],['Female taste for it','Above 50% they prefer showy males',1,P0]];
+const WHY={'starved':'Starved','poisoned':'Poisoned','eaten':'Eaten','fought':'Lost a fight','sick':'Sickness','old age':'Old age'};
+let cfg={...PRE.Balanced},speed=4,tool='Follow',tint='hue',playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,W=0,seed=0,w,pick=null,hover=-1,debt=0,noteT=0;
+try{const s=JSON.parse(localStorage.evodish||'{}');for(const k in cfg)if(typeof s.cfg?.[k]===typeof cfg[k])cfg[k]=s.cfg[k];
+  if(!s.v&&s.cfg?.mutation===1)cfg.mutation=PRE.Balanced.mutation; // settings saved while 1× was the default
+  if([1,4,15,40].includes(s.speed))speed=s.speed}catch{}
+const save=()=>{try{localStorage.evodish=JSON.stringify({v:2,cfg,speed})}catch{}};
+const cv=$('c'),gc=$('pair'),gg=gc.getContext('2d'),bc=$('body'),bg=bc.getContext('2d'),land=$('land'),fronds=$('fronds');
+let $css='#0e4f55';
+const say=s=>{$('note').textContent=s;noteT=performance.now()+3500};
+
+function start(s){seed=s;const cw=$('dish').clientWidth||900,vh=innerHeight||800,ar=clamp(cw/Math.max(340,Math.min(vh*.74,cw*1.3)),.8,2.6),A=1200000;
+  if(w)turnPage(true);const x=new World(Math.round(Math.sqrt(A*ar)),Math.round(Math.sqrt(A/ar)),s,cfg);enter(x)}
+let sharp=1; // lowered automatically when a device cannot keep up
+function size(){const d=sharp*Math.min(2,devicePixelRatio||1,Math.max(1,Math.sqrt(2.2e6/(cv.clientWidth**2*w.H/w.W))));cv.width=cv.clientWidth*d;cv.height=cv.clientWidth*w.H/w.W*d;const e=Math.min(2,devicePixelRatio||1);bc.width=bc.clientWidth*e;bc.height=170*e;draw();panels()}
+
+const mix=(a,b,t)=>a+(b-a)*t;
+const TINT={diet:c=>c.g.diet,speed:c=>(c.b.speed-.8)/2,limbs:c=>c.b.pieces/20,orn:c=>c.g.orn,sex:c=>c.male?.15:.85};
+const shade=c=>{if(tint==='hue')return[(c.hue+720)%360,80,77];const v=clamp(TINT[tint](c),0,1);return[mix(190,20,v),mix(45,95,v),mix(82,68,v)]},colour=c=>{const[h,s,l]=shade(c);return`hsl(${h|0} ${s|0}% ${l|0}%)`};
+// The outline is a smooth skin over the segments. It never changes in life, so it is traced once.
+function skin(b){if(b.skin)return b.skin;const p=new Path2D(),S=b.segs,q=[[b.L/2+S[0].hw*.35,0],...S.map(s=>[s.x,s.hw])];q.push([-b.L/2-S[S.length-1].hw*.3,0]);
+  const all=[...q,...q.slice(1,-1).reverse().map(([x,y])=>[x,-y])],n=all.length,mid=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2];
+  // corner points of a wide segment, so it keeps its width through the curve
+  const P=[];all.forEach(([x,y],i)=>{if(!y)P.push([x,0]);else{const s=S.find(s=>s.x===x),d=s.ln*.42,h=y*1.1,f=y>0?1:-1;P.push([x+d*f,h],[x-d*f,h])}});
+  let m=mid(P[P.length-1],P[0]);p.moveTo(...m);P.forEach((v,i)=>p.quadraticCurveTo(...v,...mid(v,P[(i+1)%P.length])));p.closePath();return b.skin=p}
+// A male's tail, worked out from its own genes: how many feathers, how wide, which are longest, how they curl, whether they
+// carry barbs, tips, webbing, bands or a second row, and two colors. Entries are strips [x,y,X,Y,w0,w1,color,palette] or dots [x,y,r,color,palette].
+const openness=c=>.35+.65*Math.min(1,c.energy/c.b.eMax/.7);
+function plume(b,open){const step=Math.max(1,Math.round(open*6));b.plumes??=[];if(b.plumes[step])return b.plumes[step];
+  const f=b.fan,show=b.orn*step/6,out=[],n=1+Math.round(f[0]*10),half=(.12+1.75*f[1])*(.45+.55*step/6),x0=-b.L*.42,size=(7+30*show)*(.7+b.L/70),curl=(f[4]-.5)*2.6;
+  const hex=(h,s,l)=>`hsl(${h*360|0} ${s}% ${l}%)`,pal=['',hex(f[8],85,72),hex(f[9],80,62),'#0b2030','#fff'],S=4,rows=f[7]>.62?2:1;
+  for(let r=0;r<rows;r++){let last=null;for(let i=0;i<n;i++){const t=n>1?i/(n-1)*2-1:0,u=Math.abs(t),lead=f[3]<.5?1-u*(1-2*f[3])*.7:1-(1-u)*(2*f[3]-1)*.7,l=size*lead*(r?.55:1),turn=curl*(n>1?t:1);
+      let a=Math.PI+t*half,x=x0,y=0;const pts=[[x,y]],wide=(.5+1.5*f[2])*(r?.8:1);
+      for(let k=0;k<S;k++){const X=x+Math.cos(a)*l/S,Y=y+Math.sin(a)*l/S,main=r?2:f[11]>.55&&k%2?2:f[11]<.25?0:1;
+        out.push([x,y,X,Y,wide*(.55+.25*k*f[2]),wide*(.55+.25*(k+1)*f[2])*(k===S-1&&f[5]>.7?.2:1),main,pal]);
+        if(f[6]>.5&&k)for(const d of[-1,1]){const q=a+d*1,z=l*.4*(f[6]-.3)*(1-k/S*.5);out.push([X,Y,X+Math.cos(q)*z,Y+Math.sin(q)*z,.45,.2,k%2?2:1,pal])}
+        x=X;y=Y;a+=turn/S;pts.push([x,y])}
+      if(last&&f[10]>.55)for(let k=1;k<=Math.ceil(S*(f[10]-.3)*1.2)&&k<=S;k++){const[p,q]=[last[k],pts[k]];out.push([p[0],p[1],q[0],q[1],l/S*.32,l/S*.32,r?1:2,pal])}
+      last=pts;const z=.8+2.6*b.orn*(.4+f[5]);                                                // tips: bare, bead, eyespot or paddle
+      if(f[5]>.7)out.push([x,y,x+Math.cos(a)*z*2.2,y+Math.sin(a)*z*2.2,z*.95,z*.15,2,pal]);else if(f[5]>.45){out.push([x,y,z*1.25,1,pal],[x,y,z*.8,3,pal],[x,y,z*.38,2,pal])}else if(f[5]>.2)out.push([x,y,z*.8,2,pal])}}
+  return b.plumes[step]=out}
+const swing=(c,p,d,drive)=>{const q=c.b.strokes[p.li],f=c.ph*q.rate+q.off+(d>0?(c.g?.gait||0)*3.1416:0);
+  return p.par<0?-Math.cos(f)*Math.min(.85,.2+q.F*1.5+p.m*.35)*(.1+.9*drive):-Math.cos(f-1.3)*(.34-.28*p.h)*(.1+.9*drive)};
+const POS=new Float32Array(MAXPIECE*2),ANG=new Float32Array(MAXPIECE);
+function animal(g,c,fill,line){const b=c.b,P=b.limbs;g.lineCap='round';g.lineJoin='round';
+  if(b.orn>.08)for(const e of plume(b,c.g?openness(c):1)){if(e.length===8){const[x,y,X,Y,u,v,k]=e,l=Math.hypot(X-x,Y-y)||1,nx=(y-Y)/l,ny=(X-x)/l;g.fillStyle=e[7][k]||fill;g.beginPath();g.moveTo(x+nx*u,y+ny*u);g.lineTo(X+nx*v,Y+ny*v);g.lineTo(X-nx*v,Y-ny*v);g.lineTo(x-nx*u,y-ny*u);g.fill()}
+    else{g.fillStyle=e[4][e[3]]||fill;g.beginPath();g.arc(e[0],e[1],e[2],0,6.3);g.fill()}}
+  const quad=[new Path2D(),new Path2D(),new Path2D()],beads=new Path2D();
+  for(const d of[-1,1]){const drive=d<0?c.L:c.Rr;
+    for(let i=0;i<P.length;i++){const p=P[i],sw=swing(c,p,d,drive),a=(p.par<0?0:ANG[p.par])+p.rel+sw;ANG[i]=a;
+      const x=p.par<0?p.x:POS[p.par*2],y=p.par<0?p.y:POS[p.par*2+1],X=x+Math.cos(a)*p.len,Y=y+Math.sin(a)*p.len;POS[i*2]=X;POS[i*2+1]=Y;
+      const nx=-Math.sin(a),ny=Math.cos(a),u=Math.max(p.w0,.9)/2,v=Math.max(p.w1,.35)/2,q=quad[p.h>.45?2:p.m>.5?1:0];
+      q.moveTo(x+nx*u,d*(y+ny*u));q.lineTo(X+nx*v,d*(Y+ny*v));q.lineTo(X-nx*v,d*(Y-ny*v));q.lineTo(x-nx*u,d*(y-ny*u));q.closePath();
+      if(p.n>.4&&p.tip){const r=.8+p.n*1.3;beads.moveTo(X+r,d*Y);beads.arc(X,d*Y,r,0,6.3)}}}
+  g.fillStyle=fill;g.globalAlpha=.8;g.fill(quad[0]);g.globalAlpha=1;g.fill(quad[1]);g.fillStyle='#0a2c3044';g.fill(quad[1]);g.fillStyle='#fff3d6';g.fill(quad[2]);
+  g.fillStyle=fill;g.fill(skin(b));
+  for(const s of b.segs)if(s.h>.3){g.fillStyle='#fff3d6';g.globalAlpha=Math.min(.95,s.h);g.beginPath();g.ellipse(s.x,0,s.ln*.44,s.hw*.78,0,0,6.3);g.fill();g.globalAlpha=1}
+  g.strokeStyle='#062a2d';g.globalAlpha=.3;g.lineWidth=line*.7;g.beginPath();for(let i=1;i<b.segs.length;i++){const u=b.segs[i-1],v=b.segs[i],x=v.x+v.ln/2,h=(u.hw+v.hw)*.42;g.moveTo(x,-h);g.quadraticCurveTo(x-2,0,x,h)}g.stroke();g.globalAlpha=1;
+  g.fillStyle='#fff';g.fill(beads);const h=b.segs[0],e=Math.max(1,h.hw*(.14+.2*h.n));g.fillStyle='#062a2d';for(const d of[-1,1]){g.beginPath();g.arc(h.x+h.ln*.15,d*h.hw*.5,e,0,6.3);g.fill()}}
+// Full extent of a body, for fitting it into a picture.
+function reachOf(b){if(b.box)return b.box;let x0=-b.L/2,x1=b.L/2+3,y=b.maxW*1.15;if(b.orn>.08)for(const e of plume(b,1)){const s=e.length===8,r=s?e[5]:e[2],X=s?e[2]:e[0],Y=s?e[3]:e[1];x0=Math.min(x0,X-r);x1=Math.max(x1,X+r);y=Math.max(y,Math.abs(Y)+r)}for(const p of b.limbs){x0=Math.min(x0,p.x1);x1=Math.max(x1,p.x1);y=Math.max(y,Math.abs(p.y1))}return b.box=[x0-3,x1+3,y+3]}
+
+// The dish itself is drawn with WebGL: every frame, all food, clouds and animals become one list of colored triangles.
+// Terrain sits on its own still canvas below and the weeds on another above, so neither is redrawn.
+let gl=null,V=new Float32Array(0),V8,vn=0;
+const emulated=()=>{const x=document.createElement('canvas').getContext('webgl',{failIfMajorPerformanceCaveat:true});if(!x)return true;const i=x.getExtension('WEBGL_debug_renderer_info'),n=i?x.getParameter(i.UNMASKED_RENDERER_WEBGL):'';x.getExtension('WEBGL_lose_context')?.loseContext();return/swiftshader|llvmpipe|software|basic render/i.test(n)};
+function initGL(){if(emulated())return;gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,failIfMajorPerformanceCaveat:true});if(!gl)return; // software emulation is slower than the plain canvas below
+ 
+  const sh=(t,q)=>{const o=gl.createShader(t);gl.shaderSource(o,q);gl.compileShader(o);return o},p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 p;attribute vec4 c;uniform vec2 s;varying vec4 v;void main(){v=vec4(c.rgb*c.a,c.a);gl_Position=vec4(p.x*s.x-1.,1.-p.y*s.y,0.,1.);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec4 v;void main(){gl_FragColor=v;}'));gl.linkProgram(p);gl.useProgram(p);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());const a=gl.getAttribLocation(p,'p'),c=gl.getAttribLocation(p,'c');gl.enableVertexAttribArray(a);gl.enableVertexAttribArray(c);
+  gl.vertexAttribPointer(a,2,gl.FLOAT,false,12,0);gl.vertexAttribPointer(c,4,gl.UNSIGNED_BYTE,true,12,8);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.scaleU=gl.getUniformLocation(p,'s')}
+initGL();cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{initGL();draw()});
+const room=n=>{if((vn+n)*3>V.length){const o=V;V=new Float32Array(Math.max(300000,o.length*2,(vn+n)*3));V.set(o);V8=new Uint32Array(V.buffer)}};
+const pack=(r,g,b,a=1)=>((a*255|0)<<24|(b|0)<<16|(g|0)<<8|(r|0))>>>0;
+const hsl=(h,s,l)=>{const f=n=>{const k=(n+h/30)%12;return 255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]};
+const put=(x,y,c)=>{const i=vn*3;V[i]=x;V[i+1]=y;V8[i+2]=c;vn++};
+const tri=(a,b,c,d,e,f,k)=>{put(a,b,k);put(c,d,k);put(e,f,k)};
+const UNIT=[6,8,12,32].reduce((o,n)=>(o[n]=Array.from({length:n+1},(_,i)=>[Math.cos(i/n*6.28319),Math.sin(i/n*6.28319)]),o),{});
+const disc=(x,y,r,c,n=8,edge=c)=>{const u=UNIT[n];for(let i=0;i<n;i++){put(x,y,c);put(x+u[i][0]*r,y+u[i][1]*r,edge);put(x+u[i+1][0]*r,y+u[i+1][1]*r,edge)}};
+const WHITE=pack(255,255,255),IVORY=pack(255,243,214),DARK=pack(6,42,45),SEAM=pack(6,42,45,.3),FLASH=pack(255,255,255,.45);
+// Half of the body outline, front to back. The other half mirrors it.
+function profile(b){if(b.half)return b.half;const S=b.segs,o=[[b.L/2+S[0].hw*.3,0]];S.forEach((s,i)=>{o.push([s.x+s.ln*.45,s.hw*(i?.88:.8)],[s.x+s.ln*.15,s.hw],[s.x-s.ln*.15,s.hw],[s.x-s.ln*.45,s.hw*(i<S.length-1?.88:.75)])});o.push([-b.L/2-S.at(-1).hw*.25,0]);return b.half=o}
+// A tail's triangles are worked out once for each step of openness, then only moved and turned.
+function tailMesh(b,open,fill){const step=Math.max(1,Math.round(open*6));b.fans??=[];const old=b.fans[step];if(old&&old.fill===fill)return old;
+  const f=b.fan,I=[fill,pack(...hsl(f[8]*360,.85,.72)),pack(...hsl(f[9]*360,.8,.62)),pack(11,32,48),WHITE],p=[],k=[],add=(x,y,c)=>{p.push(x,y);k.push(c)};
+  for(const e of plume(b,open)){if(e.length===8){const[x,y,X,Y,u,v]=e,c=I[e[6]],l=Math.hypot(X-x,Y-y)||1,nx=(y-Y)/l,ny=(X-x)/l;
+      add(x+nx*u,y+ny*u,c);add(X+nx*v,Y+ny*v,c);add(X-nx*v,Y-ny*v,c);add(x+nx*u,y+ny*u,c);add(X-nx*v,Y-ny*v,c);add(x-nx*u,y-ny*u,c)}
+    else{const u=UNIT[6],c=I[e[3]];for(let i=1;i<5;i++)for(const q of[u[0],u[i],u[i+1]])add(e[0]+q[0]*e[2],e[1]+q[1]*e[2],c)}}
+  return b.fans[step]={fill,p:new Float32Array(p),k:new Uint32Array(k)}}
+function mesh(c){const b=c.b,P=b.limbs,ca=Math.cos(c.a),sa=Math.sin(c.a),X0=c.x,Y0=c.y;room(1400);
+  if(c.inkFor!==tint){c.inkFor=tint;const[h,s,l]=shade(c),q=hsl(h,s/100,l/100);c.ink=[pack(...q),pack(q[0]*.74+3,q[1]*.74+12,q[2]*.74+13),pack(...q,.8)]}
+  // A rippling trunk bends as a wave that grows toward the tail.
+  const amp=Math.min(5,b.ripple*7)*(.15+.85*(c.L+c.Rr)/2),wave=x=>amp*Math.sin(c.ph*.16+x*.13)*(.25+.75*(b.L/2-x)/b.L);
+  const[fill,meat,soft]=c.ink,quad=(x1,y1,x2,y2,u,v,k)=>{let nx=y1-y2,ny=x2-x1;const l=Math.sqrt(nx*nx+ny*ny)||1;nx/=l;ny/=l;
+    const A=x1+nx*u,B=y1+ny*u,C=x2+nx*v,D=y2+ny*v,E=x2-nx*v,F=y2-ny*v,G=x1-nx*u,H=y1-ny*u,a=X0+A*ca-B*sa,bb=Y0+A*sa+B*ca,e=X0+E*ca-F*sa,f=Y0+E*sa+F*ca;
+    tri(a,bb,X0+C*ca-D*sa,Y0+C*sa+D*ca,e,f,k);tri(a,bb,e,f,X0+G*ca-H*sa,Y0+G*sa+H*ca,k)},dot=(x,y,r,k,n)=>disc(X0+x*ca-y*sa,Y0+x*sa+y*ca,r,k,n);
+  const off=b.segs.map(s=>wave(s.x));if(c.hurt>.4)disc(X0,Y0,b.r+6,FLASH,12);
+  if(b.orn>.08){const T=tailMesh(b,openness(c),fill),o=wave(-b.L*.42),n=T.k.length;room(n+1400);let j=vn*3;
+    for(let i=0;i<n;i++,j+=3){const x=T.p[i*2],y=T.p[i*2+1]+o;V[j]=X0+x*ca-y*sa;V[j+1]=Y0+x*sa+y*ca;V8[j+2]=T.k[i]}vn+=n}
+  for(const d of[-1,1]){const drive=d<0?c.L:c.Rr;for(let i=0;i<P.length;i++){const p=P[i],sw=swing(c,p,d,drive),a=(p.par<0?0:ANG[p.par])+p.rel+sw;ANG[i]=a;
+    const x=p.par<0?p.x:POS[p.par*2],y=p.par<0?p.y:POS[p.par*2+1],X=x+Math.cos(a)*p.len,Y=y+Math.sin(a)*p.len,o=off[p.root];POS[i*2]=X;POS[i*2+1]=Y;
+    quad(x,d*y+o,X,d*Y+o,Math.max(p.w0,1.1)/2,Math.max(p.w1,.5)/2,p.h>.45?IVORY:p.m>.5?meat:soft);if(p.n>.4&&p.tip)dot(X,d*Y+o,.8+p.n*1.3,WHITE,6)}}
+  const O=profile(b);let[x1,h1]=O[0],o1=wave(x1);for(let i=1;i<O.length;i++){const[x2,h2]=O[i],o2=wave(x2),at=(x,y,k)=>put(X0+x*ca-y*sa,Y0+x*sa+y*ca,k);
+    at(x1,o1+h1,fill);at(x1,o1-h1,fill);at(x2,o2+h2,fill);at(x1,o1-h1,fill);at(x2,o2-h2,fill);at(x2,o2+h2,fill);x1=x2;h1=h2;o1=o2}
+  b.segs.forEach((s,i)=>{const o=off[i];if(s.h>.3)quad(s.x+s.ln*.36,o,s.x-s.ln*.36,o,s.hw*.62,s.hw*.62,s.plate??=pack(255,243,214,Math.min(.95,s.h)));if(i){const x=s.x+s.ln/2,h=s.hw*.8,w=wave(x);quad(x,w-h,x,w+h,.5,.5,SEAM)}});
+  const h=b.segs[0],e=Math.max(1,h.hw*(.14+.2*h.n)),x=h.x+h.ln*.15,o=wave(x);dot(x,o+h.hw*.5,e,DARK,6);dot(x,o-h.hw*.5,e,DARK,6)}
+// Ground and weeds only change when the terrain does, so each is painted once and reused.
+let laid='';function lay(k){const key=[cv.width,w.uid,w.seed,w.weeds.length,w.rocks.length,w.famine,w.weeds.at(-1)?.x].join();if(key===laid)return;laid=key;
+  for(const c of[land,fronds]){c.width=cv.width;c.height=cv.height}const g=land.getContext('2d'),f=fronds.getContext('2d'),r=rng(w.seed+5);g.scale(k,k);f.scale(k,k);
+  const tile=(o,m,fn)=>{for(const X of[-w.W,0,w.W])for(const Y of[-w.H,0,w.H])if(o.x+X>-m&&o.x+X<w.W+m&&o.y+Y>-m&&o.y+Y<w.H+m)fn(o.x+X,o.y+Y)};
+  const blob=(g,x,y,r,s)=>{g.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,q=r*(1+.07*Math.sin(a*3+s)+.05*Math.sin(a*5+s*2));g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.fill()};
+  g.fillStyle=w.famine?'#3a4a4b':'#0e5358';g.fillRect(0,0,w.W,w.H);
+  for(const z of w.zones)tile(z,z.r*1.2,(x,y)=>{g.fillStyle=z.k===SUN?(w.famine?'#5f6a52':'#2b7a62'):(w.famine?'#27343c':'#083146');blob(g,x,y,z.r,z.x)});
+  g.lineCap='round';for(const Y of[-w.H,0,w.H])for(let i=-3;i<=3;i++){g.strokeStyle='#bfeef0';g.globalAlpha=.13;g.lineWidth=2.5;g.setLineDash([50+r()*50,40+r()*50]);g.lineDashOffset=r()*99;g.beginPath();for(let x=-10;x<=w.W+10;x+=16)g.lineTo(x,w.riverY(x)+Y+i*w.river.w/3.6);g.stroke()}g.setLineDash([]);g.globalAlpha=1;
+  for(const z of w.weeds)tile(z,z.r+30,(x,y)=>{g.fillStyle='#1d6a3e88';blob(g,x,y,z.r,z.y);const q=rng(z.x*99|0);
+    for(let i=0;i<z.r*1.1;i++){const a=q()*6.28,d=Math.sqrt(q())*z.r,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d,h=14+q()*18,s=(q()-.5)*16;f.strokeStyle=['#3f9a55','#58b567','#2d7f49'][i%3];f.lineWidth=3+q()*2.5;f.lineCap='round';f.beginPath();f.moveTo(X,Y+h/2);f.quadraticCurveTo(X-s,Y,X+s,Y-h/2);f.stroke()}});
+  for(const z of w.rocks)tile(z,z.r*1.4,(x,y)=>{const poly=(e,ox,oy)=>{g.beginPath();z.p.forEach((v,i)=>{const a=i/z.p.length*6.2832;g.lineTo(x+ox+Math.cos(a)*z.r*v*e,y+oy+Math.sin(a)*z.r*v*e)});g.closePath();g.fill()};
+    g.fillStyle='#04252899';poly(1.04,4,6);g.fillStyle='#6f7f7c';poly(1,0,0);g.fillStyle='#93a29c';poly(.72,-z.r*.12,-z.r*.16)});
+  const tag=(t,x,y)=>{const u=cv.clientWidth/w.W;g.font=`500 ${14/u}px "Familjen Grotesk",sans-serif`;g.textAlign='center';g.fillStyle='#ffffffa6';g.fillText(t,clamp(x,60/u,w.W-60/u),clamp(y,20/u,w.H-12/u))};
+  tag('Sunlit shallows',w.zones[0].x,w.zones[0].y);tag('Cold deep',w.zones[3].x,w.zones[3].y);const rx=w.W*.5;tag('Current',rx,((w.riverY(rx)%w.H)+w.H)%w.H)}
+const DEEP=pack(192,36,111,.82),RIM=pack(160,31,106,.45),FOOD=[pack(196,220,88),pack(255,125,92),pack(224,178,82)];
+function draw(){const k=cv.width/w.W;lay(k);if(!gl)return drawPlain(k);vn=0;room(40000);
+  for(const c of w.clouds)for(const ox of[-w.W,0,w.W])for(const oy of[-w.H,0,w.H]){const x=c.x+ox,y=c.y+oy;if(x>-c.r&&y>-c.r&&x<w.W+c.r&&y<w.H+c.r)disc(x,y,c.r,DEEP,32,RIM)}
+  for(const f of w.food){room(24);if(f.meat){const r=Math.min(4,1+1.1*Math.sqrt(f.s));tri(f.x-r,f.y-r,f.x+r,f.y-r,f.x+r,f.y+r,FOOD[1]);tri(f.x-r,f.y-r,f.x+r,f.y+r,f.x-r,f.y+r,FOOD[1])}else disc(f.x,f.y,(f.tough?1.9:2)*f.s,FOOD[f.tough?2:0],8)}
+  for(const c of w.life)mesh(c);
+  if(pick&&!pick.dead){room(200);const r=pick.b.L/2+12,u=UNIT[32];for(let i=0;i<32;i++){const[a,b]=u[i],[c,d]=u[i+1],x=pick.x,y=pick.y,q=r+2;tri(x+a*r,y+b*r,x+a*q,y+b*q,x+c*q,y+d*q,WHITE);tri(x+a*r,y+b*r,x+c*q,y+d*q,x+c*r,y+d*r,WHITE)}}
+  gl.viewport(0,0,cv.width,cv.height);gl.uniform2f(gl.scaleU,2/w.W,2/w.H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bufferData(gl.ARRAY_BUFFER,V.subarray(0,vn*3),gl.STREAM_DRAW);gl.drawArrays(gl.TRIANGLES,0,vn)}
+// A lighter animal for that version: limbs are lines, grouped by tissue so each animal needs only a few strokes.
+function sketchy(g,c,fill){const b=c.b,P=b.limbs;if(b.orn>.08){const T=plume(b,openness(c));for(let k=0;k<3;k++){let w=0,n=0;g.beginPath();for(const e of T)if(e.length===8&&e[6]===k){g.moveTo(e[0],e[1]);g.lineTo(e[2],e[3]);w+=e[4]+e[5];n++}if(n){g.strokeStyle=T[0][7][k]||fill;g.lineWidth=Math.max(1,w/n);g.stroke()}}
+    for(const e of T)if(e.length===5){g.fillStyle=e[4][e[3]]||fill;g.fillRect(e[0]-e[2]*.85,e[1]-e[2]*.85,e[2]*1.7,e[2]*1.7)}}
+  if(P.length){for(let i=0;i<P.length*2;i++){const d=i<P.length?-1:1,j=i%P.length,p=P[j],a=(p.par<0?0:ANG2[p.par+(d>0?P.length:0)])+p.rel+swing(c,p,d,d<0?c.L:c.Rr),x=p.par<0?p.x:PX[p.par+(d>0?P.length:0)],y=p.par<0?p.y:PY[p.par+(d>0?P.length:0)];ANG2[i]=a;QX[i]=x;QY[i]=y;PX[i]=x+Math.cos(a)*p.len;PY[i]=y+Math.sin(a)*p.len}
+    for(const hard of[0,1]){let w=0,n=0;g.beginPath();for(let i=0;i<P.length*2;i++){const p=P[i%P.length],d=i<P.length?-1:1;if((p.h>.45?1:0)!==hard)continue;g.moveTo(QX[i],d*QY[i]);g.lineTo(PX[i],d*PY[i]);w+=p.w0+p.w1;n++}if(n){g.strokeStyle=hard?'#fff3d6':fill;g.lineWidth=Math.max(1.2,w/n/2);g.stroke()}}
+    g.fillStyle='#fff';for(let i=0;i<P.length*2;i++){const p=P[i%P.length];if(p.n>.4&&p.tip)g.fillRect(PX[i]-1.2,(i<P.length?-1:1)*PY[i]-1.2,2.4,2.4)}}
+  g.fillStyle=fill;g.fill(skin(b));const h=b.segs[0],e=Math.max(1.6,h.hw*.4);if(b.armor>.3){g.fillStyle='#fff3d6aa';g.fillRect(-b.L*.4,-b.maxW*.5,b.L*.7,b.maxW)}g.fillStyle='#062a2d';g.fillRect(h.x,h.hw*.5-e/2,e,e);g.fillRect(h.x,-h.hw*.5-e/2,e,e)}
+const [ANG2,PX,PY,QX,QY]=Array.from({length:5},()=>new Float32Array(MAXPIECE*2));
+// Plain canvas version, only for browsers without WebGL.
+let g2;function drawPlain(k){const g=g2??=cv.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w.W,w.H);
+  g.fillStyle='#b0226c99';for(const c of w.clouds){g.beginPath();g.arc(c.x,c.y,c.r,0,6.3);g.fill()}
+  for(const f of w.food){const r=f.meat?Math.min(4,1+1.1*Math.sqrt(f.s)):1.8*f.s;g.fillStyle=f.meat?'#ff7d5c':f.tough?'#e0b252':'#c4dc58';g.fillRect(f.x-r,f.y-r,2*r,2*r)}
+  g.lineCap='butt';g.lineJoin='bevel';for(const c of w.life){const a=Math.cos(c.a)*k,b=Math.sin(c.a)*k;g.setTransform(a,b,-b,a,c.x*k,c.y*k);sketchy(g,c,c.hurt>.4?'#fff':colour(c))}g.setTransform(k,0,0,k,0,0);
+  if(pick&&!pick.dead){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(pick.x,pick.y,pick.b.L/2+12,0,6.3);g.stroke()}}
+
+// Each species is pictured by its most fertile living member, or by its last one once it is gone.
+function portraits(){const best=new Map();for(const c of w.life){const b=best.get(c.sp);if(!b||c.kids>b.kids)best.set(c.sp,c)}for(const[sp,c]of best)sp.rep=c}
+const tone=sp=>`hsl(${sp.hue|0} 80% 77%)`;
+function sketch(cx,sp,x,y,bw,bh,max=3){if(!sp.rep)return;const b=sp.rep.b,[x0,x1,h]=reachOf(b),z=Math.min(max,bw/(x1-x0),bh/(2*h));cx.save();cx.translate(x-(x0+x1)/2*z,y);cx.scale(z,z);animal(cx,{b,L:.5,Rr:.5,ph:1},tone(sp),1);cx.restore()}
+let cardIds='';function cards(){const L=w.species.filter(s=>s.name).sort((a,b)=>b.n-a.n),top=L.slice(0,8),ids=top.map(s=>s.id).sort().join();
+  const box=$('cards');if(ids!==cardIds||box.children.length!==top.length){cardIds=ids;box.innerHTML=[...top].sort((a,b)=>a.id-b.id).map(s=>`<button data-id="${s.id}"><canvas></canvas><b>${s.name}</b><span></span></button>`).join('')}
+  const d=Math.min(2,devicePixelRatio||1);for(const el of box.children){const s=top.find(s=>s.id==el.dataset.id),c=el.firstChild,W=c.clientWidth,H=c.clientHeight;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);sketch(x,s,W/2,H/2,W-16,H-10);el.lastChild.textContent=`${World.role(s.ate)}, ${s.n} alive`;el.classList.toggle('on',pick?.sp===s&&!pick.dead)}
+  const rare=w.life.length-top.reduce((a,s)=>a+s.n,0);$('rare').textContent=rare?`${rare} more belong to rarer species or lone oddities. A species gets a name once ${NAMED} are alive together.`:`A species gets a name once ${NAMED} are alive together.`}
+$('cards').onclick=e=>{const b=e.target.closest('button'),s=b&&w.species.find(s=>s.id==b.dataset.id);if(s){pick=w.life.find(c=>c.sp===s)||pick;draw();panels()}};
+// Tree of life: one row per species, thickness is how many were alive, and a line drops to where each split off.
+function tree(){const cw=gc.clientWidth,max=cw<520?9:14,shown=new Set([...w.all].sort((a,b)=>(b.n>2)-(a.n>2)||b.peak-a.peak).slice(0,max)),up=s=>{let p=s.parent;while(p&&!shown.has(p))p=p.parent;return p};
+  const rows=[],kids=new Map();for(const s of shown){const p=up(s);kids.has(p)||kids.set(p,[]);kids.get(p).push(s)}
+  const walk=p=>(kids.get(p)||[]).sort((a,b)=>a.born-b.born).forEach(s=>{rows.push(s);walk(s)});walk(null);
+  const jump=Math.ceil(w.hist.length/160),HS=w.hist.filter((_,i)=>i%jump===0),rh=46,H=rows.length*rh+30,d=Math.min(2,devicePixelRatio||1);gc.style.height=H+'px';gc.width=cw*d;gc.height=H*d;gg.setTransform(d,0,0,d,0,0);
+  const T=Math.max(w.t,1),x=t=>4+t/T*(cw-84),y=s=>rows.indexOf(s)*rh+32,P=Math.max(10,...rows.map(s=>s.peak));
+  gg.strokeStyle='#ffffff55';gg.lineWidth=1.5;for(const s of rows){const p=up(s);if(p){gg.beginPath();gg.moveTo(x(s.born),y(p));gg.lineTo(x(s.born),y(s));gg.stroke()}}
+  for(const s of rows){const Y=y(s),e=x(s.end||w.t),b=x(s.born),pts=[[b,1]];for(const h of HS)if(h.sp[s.id]&&x(h.t)<=e)pts.push([x(h.t),h.sp[s.id]]);pts.push([e,s.n||1]);
+    const q=n=>1+n/P*9;gg.fillStyle=tone(s);gg.globalAlpha=s.end?.55:1;gg.beginPath();for(const[X,n]of pts)gg.lineTo(X,Y-q(n));for(const[X,n]of pts.reverse())gg.lineTo(X,Y+q(n));gg.fill();sketch(gg,s,e+38,Y,62,36,1.5);gg.globalAlpha=1;
+    gg.font='500 14px "Familjen Grotesk",sans-serif';gg.fillStyle=s.end?'#b4d2cf':'#fff';const t=s.name+(s.into?', merged':s.end?', extinct':''),tw=gg.measureText(t).width;gg.textAlign='left';gg.lineWidth=4;gg.strokeStyle=$css;const X=Math.max(2,Math.min(b+5,cw-tw-6));gg.strokeText(t,X,Y-14);gg.fillText(t,X,Y-14)}
+  $('treenote').textContent=w.all.length>rows.length?`Showing ${rows.length} of ${w.all.length} named species so far.`:''}
+const parts=c=>`${c.g.segs.length} body segment${c.g.segs.length>1?'s':''}, ${c.b.pieces?`${c.b.pieces} limb piece${c.b.pieces>1?'s':''} on each side`:'no limbs'}`;
+
+// Charts: one per measure, averaged over everything alive.
+$('ch').innerHTML=TR.map(([n,d],i)=>`<div><div class="ct"><h3>${n}</h3><b id="v${i}"></b></div><p>${d}</p><svg id="s${i}" role="img" aria-label="${n} over time"></svg></div>`).join('');
+const pct=P0;
+function charts(){const H0=w.hist.filter(e=>e.s),q=Math.ceil(H0.length/160),H=H0.filter((_,i)=>(H0.length-1-i)%q===0),n=H.length;if(!n)return;const T=Math.max(H[n-1].t,1),h=92,hi=hover<0?n-1:Math.min(n-1,Math.round(hover*(n-1))),e=H[hi];
+  $('when').textContent=hover<0?'Latest values shown. Point at a chart to read an earlier moment.':`Showing generation ${e.gen.toFixed(0)}.`;
+  TR.forEach(([,,max0,fmt],i)=>{const el=$('s'+i),cw=el.clientWidth,x=t=>t/T*(cw-6)+1,val=e=>i===0?e.n:i===1?e.k:e.s[i-2],max=Math.max(max0,...H.map(val))*1.05,y=v=>h-4-clamp(v,0,max)/max*(h-10);
+    let out='';for(let j=1;j<n;j++)if(H[j].famine)out+=`<rect x="${x(H[j-1].t).toFixed(1)}" y="0" width="${(x(H[j].t)-x(H[j-1].t)+.4).toFixed(1)}" height="${h-4}" fill="#000" opacity=".16" shape-rendering="crispEdges"/>`;
+    const p=H.map(e=>x(e.t).toFixed(1)+' '+y(val(e)).toFixed(1)).join('L');
+    el.innerHTML=out+`<path d="M0 ${h-4}H${cw}" stroke="var(--line)"/><path d="M${p}" fill="none" stroke="var(--mark)" stroke-width="2" stroke-linejoin="round"/>`+(hover>=0?`<path d="M${x(e.t)} 0V${h-4}" stroke="#fff" opacity=".5"/>`:'')+`<circle cx="${x(e.t)}" cy="${y(val(e))}" r="4" fill="var(--mark)" stroke="var(--bg)" stroke-width="2"/>`;
+    $('v'+i).textContent=fmt(val(e))})}
+$('ch').addEventListener('pointermove',e=>{const s=e.target.closest('svg');if(!s){if(hover>=0){hover=-1;charts()}return}const r=s.getBoundingClientRect();hover=clamp((e.clientX-r.left)/r.width,0,1);charts()});
+$('ch').addEventListener('pointerleave',()=>{hover=-1;charts()});
+
+const meter=(n,v,t)=>`<div class="m"><span>${n}</span><i><b style="width:${clamp(v,0,1)*100}%"></b></i><span>${t??pct(clamp(v,0,1))}</span></div>`;
+// Lower sections redraw only while on screen, one per frame, so they never pile up in the same frame.
+const seen={},due=new Set(),LOWER=[['ch',charts],['cards',cards],['pair',tree]];
+const eyes=new IntersectionObserver(L=>{for(const e of L){seen[e.target.id]=e.isIntersecting;const l=LOWER.find(l=>l[0]===e.target.id);if(e.isIntersecting&&l)due.add(l[1])}},{rootMargin:'150px'});
+function panels(all){$('rg').textContent=World.gen(w.life).toFixed(0);$('rn').textContent=w.life.length;$('rs').textContent=w.species.filter(s=>s.name).length;$('rx').textContent=w.extinct;
+  if(pick){const c=pick;$('bio').textContent=`${c.sp.name||'An unnamed oddity'}, ${c.male?'male':'female'}, generation ${c.gen}. ${parts(c)}. ${World.swim(c)}. ${World.role(c.ate)}${c.kills?`, ${c.kills} killed`:''}, ${c.kids} offspring.`;
+    const d=bc.width/bc.clientWidth,[x0,x1,hh]=reachOf(c.b),z=Math.min(4.5,(bc.clientWidth-24)/(x1-x0),160/(2*hh));bg.setTransform(d,0,0,d,0,0);bg.clearRect(0,0,bc.clientWidth,170);bg.translate(bc.clientWidth/2-(x0+x1)/2*z,85);bg.scale(z,z);animal(bg,c,colour(c),1);
+    $('vit').innerHTML=c.dead?'':meter('Hunger',1-c.gut/c.b.gut)+meter('Energy',c.energy/c.b.eMax)+meter('Health',c.health)+meter('Lifespan',c.age/c.end)+meter('Meat diet',c.g.diet)}
+  const D={};for(const d of w.deaths)if(WHY[d.why])D[d.why]=(D[d.why]||0)+1;const tot=Object.values(D).reduce((a,b)=>a+b,0);
+  $('dead').innerHTML=Object.keys(WHY).map(k=>meter(WHY[k],tot?(D[k]||0)/tot:0)).join('');const E=[0,0,0];for(const m of w.meals)E[m.w]+=m.v;const et=E[0]+E[1]+E[2]||1;$('fuel').innerHTML=['Plants','Carrion','Own kills'].map((n,i)=>meter(n,E[i]/et)).join('');
+  const Q=[0,0,0];for(const f of w.food)Q[f.meat?2:0]+=f.s*9;for(const c of w.life)Q[1]+=c.energy+c.gut+c.b.build;const qt=Q[0]+Q[1]+Q[2]||1;$('held').innerHTML=['Plants','Animals','Carrion'].map((n,i)=>meter(n,Q[i]/qt)).join('');
+  if(w.news.length){say(w.news.at(-1));w.news.length=0}portraits();keepBook();for(const[k,f]of LOWER)if(seen[k]!==false){if(all===true)f();else due.add(f)}}
+// When the followed animal dies, move on to its living offspring, or to anyone if it left none.
+function follow(){if(pick?.dead){const l=w.life.filter(c=>c.sp===pick.sp),a=l.length?l:w.life;pick=a.find(c=>c.parent===pick.id)||a[Math.random()*a.length|0]||pick}}
+
+const seg=(id,L,get,set)=>{const d=()=>$(id).innerHTML=L.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(get())===String(v)}">${t}</button>`).join('');d();$(id).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);d();$(id).querySelector(`[data-v="${b.dataset.v}"]`).focus()}};return d};
+const speedD=seg('speed',[[1,'1×'],[4,'4×'],[15,'15×'],[40,'40×']],()=>speed,v=>{speed=+v;debt=0;tally();save()});
+seg('tool',[['Follow','Follow'],['Feed','Feed'],['Poison','Poison'],['Weeds','Plant weeds'],['Rock','Drop rock']],()=>tool,v=>tool=v);
+const same=()=>Object.keys(PRE).find(k=>Object.keys(cfg).every(q=>PRE[k][q]===cfg[q]));
+const preD=seg('pre',Object.keys(PRE).map(k=>[k,k]),same,v=>{Object.assign(cfg,PRE[v]);sync();say(v+' conditions, applied to the animals already here')});
+$('sl').innerHTML=SL.map(([k,n,a,b,s])=>`<label class="sl"><span>${n}</span><output id="o-${k}"></output><input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
+function sync(){for(const[k]of SL){$('r-'+k).value=cfg[k];$('o-'+k).textContent=k==='food'||k==='mutation'?cfg[k].toFixed(1)+'×':cfg[k]}$('famine').checked=cfg.famine;preD();save()}
+for(const[k]of SL)$('r-'+k).oninput=e=>{cfg[k]=+e.target.value;sync()};
+$('famine').onchange=e=>{cfg.famine=e.target.checked;sync()};
+$('tint').onchange=e=>{tint=e.target.value;draw()};
+const setPlay=v=>{playing=v;tally();$('play').textContent=v?'Pause':'Play'};
+$('play').onclick=()=>setPlay(!playing);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();setPlay(!playing)}});
+const fresh=()=>{start(Math.random()*1e9|0);setPlay(true)};$('fresh').onclick=$('or').onclick=fresh;
+$('again').onclick=()=>{start(seed);setPlay(true);say('Same founders, current conditions')};
+$('cull').onclick=()=>{const n=Math.max(2,Math.ceil(w.life.length*.1));w.cull(n);follow();if(pick.dead)pick=w.life[0]||pick;say(`${n} survivors, picked at random. The rest are now carrion`);draw();panels()};
+const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*w.W,(e.clientY-r.top)/r.height*w.H]};
+const feed=(x,y)=>{for(let i=0;i<6;i++)w.sprout(x+w.gauss()*16,y+w.gauss()*16)};
+cv.onpointerdown=e=>{const[x,y]=at(e);if(tool==='Feed')for(let i=0;i<4;i++)feed(x,y);
+  else if(tool==='Weeds'){if(cfg.shelter>=14)return say('No room for more weeds');cfg.shelter++;w.addWeed(x,y);w.survey();sync()}
+  else if(tool==='Rock'){if(w.rocks.length>=30)return say('No room for more rocks');w.addRock(x,y,18+Math.random()*20)}
+  else if(tool==='Poison'){if(cfg.toxin>=14)return say('That is as toxic as the dish gets');cfg.toxin++;w.clouds.push({x,y,r:70,a:Math.random()*6});sync()}
+  else{let b=null,d=60;for(const c of w.life){const q=Math.hypot(c.x-x,c.y-y);if(q<d){d=q;b=c}}if(b)pick=b}
+  draw();panels()};
+cv.onpointermove=e=>{if(e.buttons&&tool==='Feed'){feed(...at(e));draw()}};
+
+// Time a frame may spend on steps, in ms. Faster settings trade smooth motion for more steps.
+const ROOM={4:24,15:45,40:90};
+// Steps really taken over the last second or so, shown when the device falls short of the chosen speed.
+let took=0,since=0;
+function tally(){took=since=0;$('real').textContent=''}
+let work=0,last=0,lastP=0,fam=false,cost=6,pace=16,slow=0;
+function frame(now){const gap=now-last,dt=Math.min(50,gap);last=now;
+  pace+=(dt-pace)*.05;if(playing&&!document.hidden&&pace>22+Math.max(0,work-10)){if(++slow>60&&sharp>.5){sharp=Math.max(.5,sharp*.8);slow=0;pace=16;size()}}else slow=0;
+  if(playing&&w.life.length){debt=Math.min(debt+dt*.06*speed,speed*4);const begin=performance.now(),end=begin+Math.max(5,14-cost,ROOM[speed]||0);
+    while(debt>=1&&w.life.length){w.step();took++;debt--;if(performance.now()>end){debt=0;break}}
+    work+=(performance.now()-begin-work)*.05;
+    if(gap>1000)tally();else if((since+=gap)>1000){const x=took/since/.06;$('real').textContent=x<speed*.85?`Running at ${x.toFixed(1)}×`:'';took=since=0}
+    follow();if(w.famine!==fam){fam=w.famine;say(fam?'Famine: food grows at less than half speed':'Food is growing again')}
+    const t=performance.now();draw();cost+=(performance.now()-t-cost)*.1;if(now-lastP>400){lastP=now;panels()}}
+  for(const f of due){due.delete(f);f();break}
+  if(!w.life.length&&$('over').hidden){$('od').textContent=`Every species is gone, after ${w.t.toLocaleString()} steps and ${w.all.length} named species. Life does not restart by itself.`;$('over').hidden=false;panels()}
+  if(noteT&&now>noteT){noteT=0;$('note').textContent=''}
+  requestAnimationFrame(frame)}
+// ---- Keeping things: saved dishes and the encyclopedia. ----
+// Records go to the viewer's own private part of the page's database. Without one (signed out, say) they stay in this browser.
+const TIDY=(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1e5)/1e5:v,ROUGH=(k,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1e3)/1e3:v;
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),nameId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function browserShelf(){const open=new Promise((ok,no)=>{const q=indexedDB.open('evodish',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+  const run=async(mode,f)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction('kv',mode),r=f(t.objectStore('kv'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})};
+  return{where:'browser',put:(l,id,v)=>run('readwrite',s=>s.put(JSON.parse(JSON.stringify(v)),l+'/'+id)),get:(l,id)=>run('readonly',s=>s.get(l+'/'+id)),del:(l,id)=>run('readwrite',s=>s.delete(l+'/'+id)),
+    all:async l=>{const k=await run('readonly',s=>s.getAllKeys()),v=await run('readonly',s=>s.getAll());return k.map((k,i)=>[k,v[i]]).filter(([k])=>k.startsWith(l+'/')).map(([k,v])=>({...v,id:k.slice(l.length+1)}))}}}
+async function accountShelf(){if(!globalThis.claude?.use)return null;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const me=await user?.id();if(!db||!me)return null;
+  const at=l=>db.collection(`data/users/${me}/lists/${l}`),again=async f=>{try{return await f()}catch(e){if(e?.code!=='unavailable')throw e;await wait(600+Math.random()*600);return f()}};
+  return{where:'account',put:(l,id,v)=>again(()=>at(l).doc(id).set(JSON.parse(JSON.stringify(v)))),get:async(l,id)=>(await again(()=>at(l).doc(id).get())).data(),del:(l,id)=>again(()=>at(l).doc(id).delete()),
+    all:async l=>(await again(()=>at(l).limit(1000).get())).docs.map(d=>({...d.data(),id:d.id}))}}
+const shelf=Promise.race([accountShelf().catch(()=>null),wait(20000)]).then(s=>s||browserShelf());
+const trouble=e=>e instanceof Error&&typeof e.code!=='string'&&!(e instanceof DOMException)?'That dish could not be read, so nothing was changed.':e?.code==='quota_exceeded'?'Storage is full. Delete a saved dish to make room.':e?.code==='invalid_argument'?'This page won’t let you save here. Your access may be view-only.':'Couldn’t reach storage. Nothing was lost in the dish, so try again in a moment.';
+
+// Dishes are compressed, then cut into parts small enough for one record each.
+const squeeze=async s=>{const b=new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let o='';for(let i=0;i<b.length;i+=32768)o+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(o)};
+const unsqueeze=async s=>{const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()};
+let busy=false,saves=null;
+async function saveDish(name,over){const S=await shelf,data=w.pack();Object.assign(data,{uid:w.uid,label:name,speed,tint,pick:pick?.id||0});
+  const z=await squeeze(JSON.stringify(data,TIDY)),part=nameId(),n=Math.ceil(z.length/180000);for(let i=0;i<n;i++)await S.put('parts',part+'-'+i,{z:z.slice(i*180000,(i+1)*180000)});
+  // The entry is written last, so a save that is cut short never replaces a good one.
+  const id=over?.id||nameId(),alive=w.species.filter(s=>s.name),meta={name,part,n,at:Date.now(),gen:Math.round(World.gen(w.life)),alive:w.life.length,species:alive.length,extinct:w.extinct,faces:alive.sort((a,b)=>b.n-a.n).slice(0,4).filter(s=>s.rep).map(s=>({g:JSON.stringify(s.rep.g,ROUGH),m:s.rep.male?1:0,h:Math.round(s.hue)}))};
+  await S.put('saves',id,meta);if(over)for(let i=0;i<over.n;i++)S.del('parts',over.part+'-'+i).catch(()=>{});
+  w.label=name;w.auto=false;keepBook();turnPage(true);saves=(saves||[]).filter(s=>s.id!==id);saves.unshift({...meta,id})}
+async function openDish(m){const S=await shelf;let z='';for(let i=0;i<m.n;i++){const p=await S.get('parts',m.part+'-'+i);if(!p)throw new Error('missing part');z+=p.z}
+  const d=JSON.parse(await unsqueeze(z)),x=World.unpack(d);await turnPage(true);await bookReady;x.uid=String(d.uid);x.reopened=true;x.label=m.name;
+  for(const k in cfg)if(typeof d.cfg?.[k]===typeof cfg[k])cfg[k]=d.cfg[k];x.cfg=cfg;if([1,4,15,40].includes(d.speed)){speed=d.speed;speedD()}if(TINT[d.tint]||d.tint==='hue'){tint=d.tint;$('tint').value=tint}
+  setPlay(false);enter(x,x.life.find(c=>c.id===d.pick));sync();say(m.name+' is open and paused. Press Play to carry on')}
+
+const el=(t,p={},...kids)=>{const e=Object.assign(document.createElement(t),p);e.append(...kids);return e};
+const born=g=>typeof g==='string'?JSON.parse(g):g;
+// Pictures come from stored genes. A gene record that no longer makes sense just leaves the picture empty.
+function face(cv,g,male,hue,pad=10){try{const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(!W)return;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d'),b=grow(born(g),male),[x0,x1,h]=reachOf(b),z=Math.min(5.5,(W-pad*2)/(x1-x0),(H-pad*2)/(2*h));x.scale(d,d);x.translate(W/2-(x0+x1)/2*z,H/2);x.scale(z,z);animal(x,{b,L:.5,Rr:.5,ph:1},`hsl(${+hue||0} 80% 77%)`,1)}catch{}}
+const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const act=async(btn,label,f)=>{if(busy)return;busy=true;const was=btn.textContent;btn.textContent=label;$('sm').textContent='';try{await f()}catch(e){$('sm').textContent=trouble(e)}finally{busy=false;btn.textContent=was}};
+function listSaves(){const box=$('sl2');if(!saves){box.replaceChildren(el('p',{className:'soft',textContent:'Looking for your saved dishes…'}));return}
+  if(!saves.length){box.replaceChildren(el('p',{className:'soft',textContent:'No saved dishes yet. Name this one above to keep its animals, terrain, history and settings.'}));return}
+  box.replaceChildren(...saves.map(m=>{const pics=el('div',{className:'faces'},...(m.faces||[]).map(()=>el('canvas'))),open=el('button',{textContent:'Open'}),over=el('button',{textContent:'Replace'}),del=el('button',{textContent:'Delete'});
+    open.setAttribute('aria-label','Open '+m.name);over.setAttribute('aria-label','Replace '+m.name+' with the current dish');del.setAttribute('aria-label','Delete '+m.name);
+    // Replacing and deleting take a second press.
+    const sure=(b,word,f)=>{b.onclick=()=>{if(b.dataset.sure){delete b.dataset.sure;f()}else{b.dataset.sure=1;const was=b.textContent;b.textContent=word;setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent=was}},4000)}}};
+    open.onclick=()=>act(open,'Opening…',async()=>{await openDish(m);$('saves').close()});
+    sure(over,'Replace it?',()=>act(over,'Saving…',async()=>{await saveDish(m.name,m);listSaves();$('sm').textContent='Replaced '+m.name+'.'}));
+    sure(del,'Delete it?',()=>act(del,'Deleting…',async()=>{const S=await shelf;await S.del('saves',m.id);for(let i=0;i<m.n;i++)await S.del('parts',m.part+'-'+i);saves=saves.filter(s=>s!==m);listSaves()}));
+    const r=el('article',{},pics,el('div',{},el('h3',{textContent:m.name}),el('p',{className:'soft',textContent:`Generation ${m.gen}, ${m.alive} alive, ${m.species} species, ${m.extinct} extinct. Saved ${when(m.at)}`})),el('div',{className:'row'},open,over,del));
+    requestAnimationFrame(()=>[...pics.children].forEach((c,i)=>face(c,m.faces[i].g,m.faces[i].m,m.faces[i].h,4)));return r}))}
+$('bsave').onclick=async()=>{$('saves').showModal();$('sn').value=w.label&&!w.auto?w.label:'';$('sm').textContent='';listSaves();
+  try{const S=await shelf;$('sw').textContent=S.where==='account'?'Saved privately to your account, so you can open them on any device.':'Saved in this browser only.';saves=(await S.all('saves')).sort((a,b)=>b.at-a.at)}catch(e){saves??=[];$('sm').textContent=trouble(e)}listSaves()};
+$('sf').onsubmit=e=>{e.preventDefault();const name=$('sn').value.trim()||`Dish at generation ${Math.round(World.gen(w.life))}`;if(!w.life.length){$('sm').textContent='There is nothing alive to save.';return}
+  act($('sgo'),'Saving…',async()=>{await saveDish(name);w.auto=false;listSaves();$('sn').value='';$('sm').textContent='Saved '+name+'.'})};
+
+// The encyclopedia. Every species that earns a name gets an entry, kept up to date until the species is gone.
+// Entries are stored a dozen to a page, one set of pages per dish. A dish's book opens once something new has evolved in it.
+// Only the open dish's own species are shown. Saves that branched from one dish share pages, but each shows only its own line of events.
+const PER=12,book=new Map();let nextNo=0,lastT=-1,unread=false,mine=new Map(),stale=new Set(),lastWrite=0,writing=Promise.resolve(),bookMsg='';
+const GROUND=['open water','weed beds','sunlit shallows','the cold deep'];
+function fill(e,s){const r=s.rep,sum=a=>a.reduce((x,y)=>x+y,0);if(r&&(s.n||!e.g)){e.g=JSON.stringify(r.g,ROUGH);e.m=r.male?1:0}
+  Object.assign(e,{name:s.name,hue:Math.round(s.hue),born:s.born,gen:s.gen||0,peak:s.peak,n:s.n,end:s.end,into:s.into?.name||'',ate:s.ate.map(Math.round)});
+  let p=s.parent;while(p&&!p.name)p=p.parent;e.from=p?p.name:'';if(sum(e.ate)>=15)e.role=World.role(s.ate);e.role||='Unfed so far';
+  if(sum(s.where)>20)e.home=s.where.map((v,i)=>v/[1,.06,.08,.05][i]).reduce((b,v,i,a)=>v>a[b]?i:b,0);const f=Object.entries(s.fell).filter(([k])=>WHY[k]).sort((a,b)=>b[1]-a[1])[0];e.fell=f?f[0]:'';e.t=w.t;return e}
+function keepBook(){for(const s of w.all){let e=mine.get(s.id);if(e?.done)continue;const fresh=!e;if(fresh){const no=nextNo++;e={k:w.uid+'/'+no,dish:w.uid,no,at:Date.now()};mine.set(s.id,e)}
+    fill(e,s);if(s.end&&!e.done){e.done=1;stale.add(e.no/PER|0)}if(fresh)stale.add(e.no/PER|0);}
+  if(evolved())for(const e of mine.values()){e.label=w.label;book.set(e.k,e)}$('bookn').textContent=here().length;const now=Date.now();
+  if(stale.size&&now-lastWrite>12000||now-lastWrite>90000&&w.t!==keepBook.t){keepBook.t=w.t;turnPage()}if($('book').open&&now-(keepBook.seen||0)>2500){keepBook.seen=now;showBook()}}
+const evolved=()=>[...mine.values()].some(e=>e.from),here=()=>evolved()?[...mine.values()]:[];
+// Write changed pages, one at a time. Living species change all the time, so their pages go along.
+function turnPage(all){if(!w||!evolved()||(unread&&w.reopened)||(!all&&!stale.size&&w.t===lastT))return writing;lastT=w.t;lastWrite=Date.now();const list=[...book.values()].filter(e=>e.dish===w.uid).sort((a,b)=>a.no-b.no),uid=w.uid,label=w.label,pages=new Set(stale);for(const e of list)if(!e.done||all)pages.add(e.no/PER|0);stale=new Set();
+  const out=[...pages].map(p=>[uid+'-'+p,{dish:uid,label,entries:list.filter(e=>(e.no/PER|0)===p).map(({label,k,...e})=>e)}]);
+  return writing=writing.then(async()=>{try{const S=await shelf;for(const[id,v]of out)await S.put('book',id,JSON.parse(JSON.stringify(v)));bookMsg=''}catch(e){bookMsg=trouble(e);pages.forEach(p=>uid===w.uid&&stale.add(p))}})}
+addEventListener('visibilitychange',()=>{if(document.hidden)turnPage()});
+const bookReady=(async()=>{try{const S=await shelf;for(const p of await S.all('book'))for(const e of p.entries||[]){const k=p.dish+'/'+e.no;if(!book.has(k))book.set(k,{...e,k,dish:p.dish,label:String(p.label||'')})}}catch(e){unread=true;bookMsg=trouble(e)}})();
+async function openBook(){$('book').showModal();showBook();await bookReady;showBook()}
+$('bbook').onclick=openBook;
+let shownN=48;const cardsOf=new Map();
+const span2=e=>(e.done?e.end:e.t)-e.born,fate=e=>e.done?(e.into?'Merged into '+e.into:'Extinct'):'Alive now';
+function showBook(){const q=$('bq').value.trim().toLowerCase(),role=$('br').value,by=$('bs').value;const all=here();let L=all.filter(e=>e.g&&(!q||(e.name+' '+e.from).toLowerCase().includes(q))&&(!role||(role==='now'?!e.done:role==='gone'?e.done&&!e.into:String(e.role).startsWith(role))));
+  L.sort(by==='peak'?(a,b)=>b.peak-a.peak:by==='long'?(a,b)=>span2(b)-span2(a):by==='name'?(a,b)=>String(a.name).localeCompare(b.name):(a,b)=>b.at-a.at||b.no-a.no);
+  const box=$('bg'),els=L.slice(0,shownN).map(e=>{let c=cardsOf.get(e.k);if(!c){c=el('button',{className:'entry'},el('canvas'),el('b'),el('span'),el('span'));c.onclick=()=>showEntry(e.k);cardsOf.set(e.k,c)}
+    c.children[1].textContent=e.name;c.children[2].textContent=e.role;c.children[3].textContent=fate(e);return c});
+  if(els.length!==box.children.length||els.some((c,i)=>c!==box.children[i]))box.replaceChildren(...els);
+  L.slice(0,shownN).forEach((e,i)=>{if(els[i].drawn!==e.g){els[i].drawn=e.g;face(els[i].firstChild,e.g,e.m,e.hue)}});
+  $('bm').hidden=L.length<=shownN;$('bc').textContent=bookMsg||(all.length?`${L.length===all.length?'':L.length+' of '}${all.length} species recorded in ${w.label}`:'Nothing recorded in this dish yet. The first new species to split off starts the book.')}
+for(const i of['bq','br','bs'])$(i).addEventListener('input',()=>{shownN=48;showBook()});$('bm').onclick=()=>{shownN+=48;showBook()};
+// A short field note, written from the animal's own body and record.
+function note(e,b,g){const sz=b.m<.9?'tiny':b.m<1.8?'small':b.m<3.2?'sturdy':'hulking',n=g.segs.length,W=['no','one','two','three','four','five','six','seven','eight','nine'],lim=b.strokes.length,ways=World.swim({b,g});
+  const t=[`A ${sz} animal of ${W[n]} segment${n>1?'s':''}${lim?` with ${W[lim]||lim} pair${lim>1?'s':''} of limbs`:' and no limbs'}. ${ways}.`],x=[];
+  if(b.attack>.3)x.push('sharp driven limbs that can wound');if(b.spine>.6)x.push('spines that punish a bite');if(b.armor>.3)x.push('hard plating');if(b.crack>.45)x.push('gear that cracks weed pods');if(b.comb>3)x.push('fine combs that strain food');if(b.reach>10)x.push('a long reach for prying food from rocks');if(b.nerve>1.8)x.push('unusually keen senses');
+  if(x.length)t.push('It has '+(x.length>1?x.slice(0,-1).join(', ')+' and '+x.at(-1):x[0])+'.');
+  if(g.orn>.3)t.push(g.taste>.55?'Males carry a showy tail, and females favor it.':'Males carry a showy tail, though females care little for size.');if(e.home>0)t.push(`Often found in ${GROUND[e.home]}.`);if(e.fell)t.push({starved:'Most die of hunger.',poisoned:'Toxic clouds are its main killer.',eaten:'Most end up eaten.',fought:'Many die in fights.',sick:'Sickness takes the most lives.','old age':'Most live out their full span.'}[e.fell]);return t.join(' ')}
+function showEntry(k){const e=book.get(k);if(!e)return;let g,b;try{g=born(e.g);b=grow(g,0)}catch{return}const secs=t=>{const s=Math.round(t/60);return s<90?s+' seconds':Math.round(s/60)+' minutes'};
+  const rel=(label,name)=>{const o=name&&here().find(x=>x.name===name);if(!name)return[label,'A founder'];if(!o)return[label,name];const q=el('button',{className:'link',textContent:name});q.onclick=()=>showEntry(o.k);return[label,q]};
+  const kids=here().filter(x=>x.from===e.name);
+  const facts=[['Way of life',e.role],rel('Split from',e.from),['Appeared',`Generation ${e.gen}`],['Most alive at once',String(e.peak)],['Lasted',secs(span2(e))+' of dish time'],['Status',fate(e)],...(kids.length?[['Gave rise to',el('span',{},...kids.flatMap((x,i)=>{const q=el('button',{className:'link',textContent:x.name});q.onclick=()=>showEntry(x.k);return i?[', ',q]:[q]}))]]:[])];
+  const pair=el('div',{className:'both'},el('figure',{},el('canvas'),el('figcaption',{textContent:'Female'})),el('figure',{},el('canvas'),el('figcaption',{textContent:'Male'})));
+  $('be').replaceChildren(el('h2',{textContent:e.name}),pair,el('p',{textContent:note(e,b,g)}),el('dl',{},...facts.map(([a,v])=>el('div',{},el('dt',{textContent:a}),el('dd',{},v)))));
+  const c=pair.querySelectorAll('canvas');$('book').classList.add('one');$('bl').scrollTop=0;requestAnimationFrame(()=>{face(c[0],e.g,0,e.hue,14);face(c[1],e.g,1,e.hue,14);$('bback').focus()})}
+$('bback').onclick=()=>{$('book').classList.remove('one')};
+for(const d of['saves','book']){$(d).addEventListener('click',e=>{if(e.target===$(d))$(d).close()});$(d+'x').onclick=()=>$(d).close()}
+// Take up a dish, new or saved.
+function enter(x,follow){w=x;$('book').classList.remove('one');w.uid||=nameId();if(!w.label){w.label='Dish of '+when(Date.now());w.auto=true}mine=new Map();stale=new Set();nextNo=0;for(const e of book.values())if(e.dish===w.uid)nextNo=Math.max(nextNo,e.no+1);
+  if(w.t>60)for(const s of w.all){const old=[...book.values()].find(e=>e.dish===w.uid&&e.born===s.born&&e.name===s.name);if(old){mine.set(s.id,old);if(!s.end)delete old.done}}
+  cv.style.aspectRatio=w.W+'/'+w.H;pick=follow||w.life[0];fam=w.famine;debt=0;$('over').hidden=true;hover=-1;size();panels(true)}
+
+
+// The first visit opens on a dish known to do well. After that, each visit starts a new one.
+let first=1;try{if(localStorage.evodishSeen)first=Math.random()*1e9|0;localStorage.evodishSeen=1}catch{}
+start(first);sync();
+// When the page itself is updated, carry the running dish across.
+try{const hot=globalThis.claude?.hot;hot?.snapshot(()=>({dish:JSON.stringify(w.pack(),TIDY),uid:w.uid,label:w.label,auto:!!w.auto,speed,playing}));
+  hot?.ready?.(async d=>{if(!d?.dish)return;try{await bookReady;const x=World.unpack(JSON.parse(d.dish));for(const k in cfg)if(typeof x.cfg?.[k]===typeof cfg[k])cfg[k]=x.cfg[k];x.cfg=cfg;Object.assign(x,{uid:d.uid,label:d.label,auto:d.auto,reopened:true});if([1,4,15,40].includes(d.speed)){speed=d.speed;speedD()}enter(x);sync();setPlay(d.playing)}catch{}})}catch{}setPlay(playing);if(!playing)say('Paused because your device asks for less motion. Press Play to start.');
+let cw0=$('dish').clientWidth;const ro=new ResizeObserver(()=>{if($('dish').clientWidth!==cw0){cw0=$('dish').clientWidth;size()}});ro.observe($('dish'));for(const[k]of LOWER)eyes.observe($(k));
+globalThis.dish={World,PRE,draw,animal,reachOf,get mode(){return gl?'webgl':'plain'},get sharp(){return sharp},get w(){return w}};
+requestAnimationFrame(frame);
+}
+</script></body></html>

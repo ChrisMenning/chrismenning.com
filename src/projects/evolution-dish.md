@@ -1,0 +1,56 @@
+---
+title: Evolution Dish
+order: 24
+featured: true
+summary: "An artificial life simulator that runs in your browser. Free-form creatures swim, eat, choose mates and split into new species in a dish of water, and nothing brings a species back once it's gone."
+projectTags:
+  - software
+  - web
+skills: [web]
+year: 2026
+status: ongoing
+---
+
+Evolution Dish is a small ecosystem in a dish of water. Five founder species of simple swimmers start out among weeds, rocks, a current, sunlit shallows and cold deeps. From there, inheritance, mutation and whatever happens to eat them do the rest.
+
+**[Open the dish full screen →](/evolution-dish/)**
+
+<figure class="project-figure">
+  <div class="video-embed" style="padding-top: 0; height: min(620px, 80vh);">
+    <iframe src="/evolution-dish/" title="Evolution Dish, a live artificial life simulation" loading="lazy"></iframe>
+  </div>
+  <figcaption>// Live simulation · scroll inside the frame for conditions, species and charts · <a href="/evolution-dish/">full screen →</a></figcaption>
+</figure>
+
+## No parts list
+
+There's no menu of fins, claws and eyes for evolution to pick from. A body is a trunk of segments, and any segment can sprout pairs of limbs that repeat, curl, taper and branch. Every piece is more or less hard, muscular or nervous.
+
+What a body can *do* is worked out from that geometry. Muscle near a joint moving a broad, stiff surface works as a paddle. A hard, tapered limb with muscle behind it can wound. Fine, soft pieces near the mouth strain food from the water. Nerve tissue sharpens the senses, and spacing it widely makes it easier to tell left from right. Nothing in the code asks "is this a claw?"
+
+## What pushes on them
+
+- **Food.** Loose specks drift in open water and sunlight, tough pods grow in the weeds and have to be cracked, and some food is wedged into rocks and has to be hooked out. Gear that's good at one is often clumsy at another.
+- **Diet.** It's a gene with a tradeoff: a gut that's good with meat is poor with plants. Grazers, omnivores, scavengers and hunters are labels for what a species has actually been eating, not assigned roles.
+- **Mates.** Females compare nearby males by color, likeness and tail ornament, and the taste for a particular style is inherited too. Bigger tails cost energy, add drag and attract hunters.
+- **Hazards.** Toxic clouds drift through, famines cut food growth by more than half, and sickness spreads where one common species crowds together.
+
+Only plants bring new energy into the dish. Every death leaves carrion worth no more than what that body still held.
+
+## Species are discovered, not declared
+
+A species is a group whose members could breed together, directly or through a chain of others. The simulation keeps checking, and when color, taste or body shape drifts far enough apart, the group that's been cut off becomes a new species. Once eight are alive together it earns a name, a line on the tree of life and an entry in that dish's encyclopedia. Groups that drift back within reach of each other can merge.
+
+Nothing is rescued or restocked. The whole dish can go extinct.
+
+## Things to try
+
+- **Tap an animal** to follow it. You'll see its body up close, along with its hunger, health and family record.
+- **Switch the tap tool** to feed, poison, plant weeds or drop rocks.
+- **Turn the speed up to 40×** and watch the tree of life branch. If your device can't keep up, it tells you the speed it's really running at.
+- **Change the conditions** mid-run. Balanced, Exposed, Toxic, Lean and Lush are presets, with sliders for everything in between.
+- **Wipe out 90%** and see who inherits the dish.
+- **Replay the same founders** under different conditions.
+- **Color by** diet, sex, speed, limbs or ornament to see patterns that natural color hides.
+
+You can save a dish and come back to it later. On this site, saved dishes and encyclopedias stay in your own browser, so clearing your browser data clears them too.
