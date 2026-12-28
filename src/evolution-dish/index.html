@@ -98,7 +98,7 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 <div><dt>How shape becomes function</dt><dd>Muscle near a joint moving a broad, stiff surface makes a paddle. A hard, tapered limb with muscle behind it can wound. Fine soft pieces near the mouth strain food from the water.</dd></div>
 <div><dt>How to read a body</dt><dd>Pale ivory is hard tissue, deeper color is muscle, and white beads are nervous tips. The feathers at the rear are a male’s ornament.</dd></div>
 <div><dt>Senses</dt><dd>More nerve tissue picks up fainter smells with less noise. The leading nerves set where the animal smells from, and wide spacing makes it easier to tell left from right.</dd></div>
-<div><dt>Different foods</dt><dd>Loose specks drift in the sun and open water. Amber pods in the weeds must be cracked. Some food is wedged into rocks and has to be hooked out. Lilac shells need a heavy body to crush them, pale blue specks cling to the bed of the current until a fast swimmer tears them loose, and rich lumps settle in the cold deeps. Cracking gear is clumsy with small specks.</dd></div>
+<div><dt>Different foods</dt><dd>Loose specks drift in the sun and open water. Amber pods in the weeds must be cracked. Some food is wedged into rocks and has to be hooked out. Lilac shells need a heavy body, too big for the rock maze, to crush them, pale blue specks cling to the bed of the current until a fast swimmer tears them loose, and rich lumps settle in the cold deeps. Cracking gear is clumsy with small specks.</dd></div>
 <div><dt>Mates</dt><dd>There are two sexes, and a child takes each gene from one parent or the other. Females pay for the young, so they choose, comparing nearby males by color, likeness and ornament. A picky female who waits too long lowers her standard. An adult with no mate nearby will swim toward the call of a distant one.</dd></div>
 <div><dt>Ornaments</dt><dd>Only males grow the tail, but both sexes carry its genes: number of feathers, spread, curl, barbs, webbing, tips, rows, bands and two colors. Females inherit a taste for a particular style as well as for size. Bigger, fuller tails cost more energy, add drag and are easier for hunters to spot. A hungry male cannot open his fully.</dd></div>
 <div><dt>Species</dt><dd>A species is a group whose members could breed together, directly or through a chain of others. If color, taste or body drifts far enough apart, a group is cut off and becomes a new species.</dd></div>
@@ -115,6 +115,8 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 const SENSE=['plant','carrion','animal','danger','shelter','mate'],WIRE=SENSE.flatMap(k=>[k+'S',k+'X']); // S: same side, X: crossed
 const OPEN=0,WEED=1,SUN=2,COLD=3,REEF=4,SHELL=5,CELL=16,MAXSEG=9,MAXPIECE=30,FAN=12,NAMED=8,MAXLIFE=600,MATE=.85,LINK=.36;
 function rng(s){const f=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.state=()=>s;return f}
+// Bodies of fit 10 and up cannot get into the rock maze. Shells need more than that, so no animal can live off both.
+const CRUSHFIT=10.5;
 const hyp=(x,y)=>Math.sqrt(x*x+y*y);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
@@ -425,7 +427,7 @@ class World{
         if(!f.gone&&c.gut<b.gut-3){const ef=f.meat?b.meat:b.plant;if(ef<.08)continue;const X=this.dx(x,f.x),Y=this.dy(y,f.y);let hit=X*X+Y*Y<(f.meat||f.wedge?b.mouth*b.mouth:qq);
           if(!hit&&b.reach){const u=X*ux+Y*uy,v=Math.abs(Y*ux-X*uy);hit=u>0&&u<b.reach+b.mouth&&v<4}
           if(hit&&f.tough&&R()>Math.pow(b.crack/f.tough,3))continue;
-          if(hit&&f.site===4&&R()>Math.pow(b.m/2.2,8))continue;
+          if(hit&&f.site===4&&(b.fit<CRUSHFIT||R()>Math.pow(b.m/2.2,8)))continue;
           if(hit&&f.site===5&&R()>Math.pow(Math.max(0,c.u)/1.5,8))continue;
           if(hit){f.gone=1;const v=9*f.s*ef*(f.meat?1:7),w=!f.meat?0:f.by===c.sp?2:1;c.gut=Math.min(b.gut,c.gut+v);c.ate[w]+=v;c.sp.ate[w]+=v;this.meals.push({t:this.t,w,v})}}
       // Any sharp part that can be driven forward wounds, given a taste for meat. Armor blunts it, and the victim's own spines answer it.
