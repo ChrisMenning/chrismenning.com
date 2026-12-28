@@ -94,7 +94,7 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 <div id="one"><button id="bback">Back to all species</button><div id="be"></div></div></div></dialog>
 <section id="foot" class="in"><h2>The rules of the dish</h2><dl>
 <div><dt>No parts list</dt><dd>A body is a trunk of segments, and any segment can sprout pairs of limbs that repeat, curl, taper and branch. Every piece is more or less hard, muscular or nervous. The simulation works out what a body can do from its shape and tissue.</dd></div>
-<div><dt>Swimming</dt><dd>Each limb pushes the water as it beats, and the animal moves by the sum of those pushes. Limbs held sideways row, trailing limbs beat like tails, and a muscular trunk ripples. Long limbs beat slowly. Heavy bodies are slow to start and coast further, and long ones are slow to turn. The timing between limbs and between left and right is inherited too.</dd></div>
+<div><dt>Swimming</dt><dd>Each limb pushes the water as it beats, and the animal moves by the sum of those pushes. Limbs held sideways row, trailing limbs beat like tails, and a muscular trunk ripples. Long limbs beat slowly. Heavy bodies are slow to start and coast further, and long ones are slow to turn. Trunk and limbs drag through the water in a turn, so long or many-limbed bodies cannot spin fast. The timing between limbs and between left and right is inherited too.</dd></div>
 <div><dt>How shape becomes function</dt><dd>Muscle near a joint moving a broad, stiff surface makes a paddle. A hard, tapered limb with muscle behind it can wound. Fine soft pieces near the mouth strain food from the water.</dd></div>
 <div><dt>How to read a body</dt><dd>Pale ivory is hard tissue, deeper color is muscle, and white beads are nervous tips. The feathers at the rear are a male’s ornament.</dd></div>
 <div><dt>Senses</dt><dd>More nerve tissue picks up fainter smells with less noise. The leading nerves set where the animal smells from, and wide spacing makes it easier to tell left from right.</dd></div>
@@ -103,7 +103,7 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 <div><dt>Ornaments</dt><dd>Only males grow the tail, but both sexes carry its genes: number of feathers, spread, curl, barbs, webbing, tips, rows, bands and two colors. Females inherit a taste for a particular style as well as for size. Bigger, fuller tails cost more energy, add drag and are easier for hunters to spot. A hungry male cannot open his fully.</dd></div>
 <div><dt>Species</dt><dd>A species is a group whose members could breed together, directly or through a chain of others. If color, taste or body drifts far enough apart, a group is cut off and becomes a new species.</dd></div>
 <div><dt>Paths to meat</dt><dd>Diet is a gene, and a gut that is good with meat is poor with plants. Every death leaves carrion, the orange squares, holding only what that body had left. Sharp parts make meat easier to digest and can be used on other species.</dd></div>
-<div><dt>Terrain</dt><dd>Weeds hide animals but slow wide bodies. Sun grows food but exposes them. Cold slows everything and cuts upkeep. The current carries animals and food along, and rocks block the way.</dd></div>
+<div><dt>Terrain</dt><dd>Weeds hide animals but slow wide bodies. Sun grows food but exposes them. Cold slows everything and cuts upkeep. The current carries animals and food along, and rocks block the way. Weeds grow as one island. In the rock maze the gaps are so tight that only small bodies fit, and they have the food inside to themselves.</dd></div>
 <div><dt>Hazards</dt><dd>Toxic clouds drift, famines cut food growth by more than half, and sickness spreads where one common species crowds together. That gives rare species some relief.</dd></div>
 <div><dt>Energy and extinction</dt><dd>Only plants bring in new energy, and every step after that loses some. Nothing is rescued or restocked, so species disappear for good.</dd></div>
 </dl></section>
@@ -113,7 +113,7 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 // repeat, curl, taper and branch. Every piece is made of tissue that is more or less hard, muscular or nervous.
 // What a body can do is worked out from its geometry in grow(). Nothing there asks "is this a fin?" or "is this a claw?".
 const SENSE=['plant','carrion','animal','danger','shelter','mate'],WIRE=SENSE.flatMap(k=>[k+'S',k+'X']); // S: same side, X: crossed
-const OPEN=0,WEED=1,SUN=2,COLD=3,CELL=16,MAXSEG=9,MAXPIECE=30,FAN=12,NAMED=8,MAXLIFE=600,MATE=.85,LINK=.36;
+const OPEN=0,WEED=1,SUN=2,COLD=3,REEF=4,CELL=16,MAXSEG=9,MAXPIECE=30,FAN=12,NAMED=8,MAXLIFE=600,MATE=.85,LINK=.36;
 function rng(s){const f=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.state=()=>s;return f}
 const hyp=(x,y)=>Math.sqrt(x*x+y*y);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -136,7 +136,7 @@ function unfold(L,out,par,ang,x,y,sc,root,depth){let p=par,k=sc;
 function grow(g,male){const sc=.75+1.1*g.size,b={segs:[],limbs:[],L:0};let area=0,cost=0,maxW=0,hard=0,Mt=0;
   for(const s of g.segs){const hw=(2+6*s.w)*sc,ln=(4+9*s.l)*sc,A=1.7*hw*ln;b.segs.push({hw,ln,h:s.h,m:s.m,n:s.n,x:0});b.L+=ln;area+=A;maxW=Math.max(maxW,hw);
     cost+=A*(1+.7*s.h+.4*s.m+.5*s.n);hard+=A*s.h;Mt+=A*s.m*(1-.8*s.h)}
-  let x=b.L/2,N=.12,drag=0,flesh=0,nx=0,ny=0,nw=0,lever=.5,thrust=.1,effortM=0;b.strokes=[];b.spine=b.attack=b.crack=b.comb=b.reach=b.grip=0;
+  let x=b.L/2,N=.12,drag=0,flesh=0,sweep=b.L**3/12,nx=0,ny=0,nw=0,lever=.5,thrust=.1,effortM=0;b.strokes=[];b.spine=b.attack=b.crack=b.comb=b.reach=b.grip=0;
   const front=b.L/2,head=b.segs[0];
   // Every nerve sharpens the senses, but the leading ones decide where the animal smells from.
   const feel=(q,X,Y)=>{q*=Math.exp((X-b.L/2)/9);nw+=q;nx+=q*X;ny+=q*Y};feel(.25+head.n*.8,front,head.hw*.7);N+=head.n*.35;
@@ -145,6 +145,7 @@ function grow(g,male){const sc=.75+1.1*g.size,b={segs:[],limbs:[],L:0};let area=
   b.segs.forEach((s,i)=>{s.x=x-s.ln/2;x-=s.ln;g.segs[i].limbs.forEach(L=>{const start=b.limbs.length;unfold(L,b.limbs,-1,L.a*Math.PI,s.x,s.hw*.8,Math.sqrt(sc),i,0);
     const P=b.limbs.slice(start);if(!P.length)return;let M=0,B=0,dir=0,S=0,forward=-99,tipY=99;
     for(const p of P){const A=p.len*(p.w0+p.w1)/2,D=hyp(p.x1-s.x,p.y1-s.hw*.8),stiff=Math.min(1,p.h*1.4+1.6*p.w0/p.len),sin=Math.abs(Math.sin(p.abs));
+      sweep+=2*p.len*((p.x+p.x1)**2+(p.y+p.y1)**2)/4*(.4+.6*stiff);
       flesh+=2*A;cost+=2*A*(1+.7*p.h+.4*p.m+.1*p.n);
       M+=p.m*(1-.85*p.h)*A/(1+D/16);                       // muscle works best near the joint
       B+=A*(.2+.8*stiff)*D/12;                             // broad, stiff surface far from the joint moves the most water
@@ -174,6 +175,11 @@ function grow(g,male){const sc=.75+1.1*g.size,b={segs:[],limbs:[],L:0};let area=
   // Water and weight. Heavy bodies start and stop slowly, long ones resist turning and side-slip, and wide limbs snag in weeds.
   b.mass=2.5+6*m;b.dragF=drag*drag*.62/Math.sqrt(sc);b.dragS=1.2+b.L/maxW*.45;b.spin=1/(1.1+.9*m*(1+Math.pow(b.L/sc/55,2)));b.stiffTurn=1+Math.pow(b.L/sc/65,2);b.bend=.55+ripple*1.1;
   b.span=b.limbs.reduce((a,p)=>Math.max(a,Math.abs(p.y1)*(.4+.6*p.h)),maxW);
+  // Turning sweeps the whole trunk and every limb sideways through the water. This drag grows with the square of the turning rate,
+  // so gentle steering is nearly free but a long or many-limbed body cannot whirl.
+  b.whirl=sweep/600;
+  // The tightest gap this body can turn and swim in. Stiff limbs stick out, soft ones fold.
+  b.fit=Math.max(b.r,b.span*.7);
   b.effort=.034*(.15+Math.pow(effortM,1.5))*Math.pow(m,.3);
   b.upkeep=.012+.0075*Math.pow(m,.75)+.002*N+.004*effortM+.016*b.load;
   b.build=22+15*cost/200;b.eMax=112+42*m;b.gut=80+20*m;b.dig=(.6+.18*m)*(1+.9*g.diet);
@@ -196,26 +202,49 @@ class World{
     this.gw=Math.ceil(W/CELL);this.gh=Math.ceil(H/CELL);const n=this.gw*this.gh;
     for(const k of['sFood','sMeat','sWeed','tmp','flow'])this[k]=new Float32Array(n);this.ground=new Uint8Array(n);
     this.deaths=[];this.meals=[];this.hist=[];this.every=60;this.acc=0;this.id=0;this.species=[];this.all=[];this.spId=0;this.extinct=0;this.news=[];
-    // Ground: sunlit shallows, cold deeps, a winding current, rocks and weed beds.
+    // Ground: sunlit shallows, cold deeps, a winding current, scattered rocks, a rock maze and a weed island.
     this.river={y:R()*H,a:H*(.1+.1*R()),p:R()*6.28,w:H*.07};
-    for(let i=0;i<5;i++){let z,n=0;do z={k:i<3?SUN:COLD,x:R()*W,y:R()*H,r:80+R()*55};while(++n<40&&this.zones.some(o=>hyp(this.dx(o.x,z.x),this.dy(o.y,z.y))<(o.r+z.r)*1.08));this.zones.push(z)}
-    for(let i=0;i<9;i++)this.addRock(R()*W,R()*H,14+R()*26);
+    // The rock maze and the weed island each get clear water around them, so what settles there is partly cut off from the rest.
+    this.reef=this.makeReef(this.spot(125,[]));
+    const isle=this.isle=this.spot(45+52*Math.sqrt(Math.max(1,cfg.shelter)),[this.reef]);
+    for(let i=0;i<5;i++)this.zones.push({k:i<3?SUN:COLD,...this.spot(80+R()*55,[this.reef,isle,...this.zones],false)});
+    for(let i=0;i<9;i++){const r=14+R()*26;let x,y,n=0;do{x=R()*W;y=R()*H}while(++n<40&&(this.inReef(x,y,r+30)||hyp(this.dx(isle.x,x),this.dy(isle.y,y))<isle.r+r));this.addRock(x,y,r)}
     this.survey();
     for(let i=0;i<5;i++)this.patches.push(this.newPatch());
     for(let i=0;i<430;i++)this.sprout();
     // Five unrelated founder species of simple bodies, each with males and females.
     for(let k=0;k<5;k++){const hue=(k*72+R()*30)%360,g=this.founder(hue,.08+.09*k),sp=this.newSpecies(null,hue);
-      for(let i=0;i<44;i++){const c=this.make(i?this.mutate(g,.8):g,R()*W,R()*H,0,75,sp,i%2);c.age=R()*400|0;this.life.push(c)}}
+      for(let i=0;i<44;i++){let x,y;do{x=R()*W;y=R()*H}while(this.inReef(x,y,10));const c=this.make(i?this.mutate(g,.8):g,x,y,0,75,sp,i%2);c.age=R()*400|0;this.life.push(c)}}
     this.record();
   }
   gauss(){return Math.sqrt(-2*Math.log(1-this.R()))*Math.cos(6.2832*this.R())}
   riverY(x){const v=this.river;return v.y+Math.sin(x/this.W*6.2832+v.p)*v.a}
   addRock(x,y,r){const n=9,p=[];for(let i=0;i<n;i++)p.push(.86+this.R()*.26);this.rocks.push({x,y,r,p})}
-  addWeed(x=this.R()*this.W,y=this.R()*this.H){this.weeds.push({x,y,r:45+this.R()*40})}
+  // The roomiest of many random places for something of radius r, away from the others and, if asked, clear of the current
+  // and not split across the edges of the view.
+  spot(r,others,dry=true){let best=null,top=-1e9;for(let i=0;i<80;i++){const e=dry?Math.min(r+8,this.W/2,this.H/2):0,x=e+this.R()*(this.W-2*e),y=e+this.R()*(this.H-2*e);let room=60;
+      for(const o of others)room=Math.min(room,hyp(this.dx(x,o.x),this.dy(y,o.y))-o.r-r);
+      if(dry)for(let a=-1;a<2;a++){const X=this.wx(x+a*r*.7);room=Math.min(room,Math.abs(this.dy(y,((this.riverY(X)%this.H)+this.H)%this.H))-this.river.w-r*(a?.7:1))}
+      if(room>top){top=room;best={x,y,r}}if(room>=60)break}
+    return best}
+  // A maze of rocks packed so closely that only small bodies can swim between them, with a clearing in the middle.
+  makeReef({x,y,r}){const R=this.R,s=41,rocks=[],turn=R()*6.28,ca=Math.cos(turn),sa=Math.sin(turn);
+    for(let j=-4;j<5;j++)for(let i=-6;i<7;i++){const u=(i+j/2)*s+(R()-.5)*4,v=j*s*.866+(R()-.5)*4,q=12+R()*2,d=hyp(u,v);if(d<s*.6||d>r-q)continue;
+      rocks.push({x:this.wx(x+u*ca-v*sa),y:this.wy(y+u*sa+v*ca),r:q,p:Array.from({length:9},()=>.9+R()*.18)})}
+    return{x,y,r,rocks}}
+  inReef(x,y,pad=0){const k=this.reef;return!!k&&hyp(this.dx(k.x,x),this.dy(k.y,y))<k.r+pad}
+  // Is there a rock here? Maze rocks only need checking near the maze.
+  onRock(x,y){const on=k=>hyp(this.dx(k.x,x),this.dy(k.y,y))<k.r;return this.rocks.some(on)||(this.inReef(x,y)&&this.reef.rocks.some(on))}
+  // Weed beds overlap in a spiral around one center, so they make a single island that grows with the slider.
+  addWeed(x,y){const R=this.R;if(x===undefined){const n=this.weeds.length,a=n*2.4,d=52*Math.sqrt(n);this.isle||=this.weeds[0]?{x:this.weeds[0].x,y:this.weeds[0].y}:this.spot(150,[...this.zones,...(this.reef?[this.reef]:[])]);
+      x=this.wx(this.isle.x+Math.cos(a)*d);y=this.wy(this.isle.y+Math.sin(a)*d)}
+    this.weeds.push({x,y,r:45+R()*40})}
+  // Push a body of radius w back out of a rock. Returns which way to turn to slide past it, or 0 if they do not touch.
+  bump(c,k,w){const X=this.dx(k.x,c.x),Y=this.dy(k.y,c.y),q=k.r+w,d=X*X+Y*Y;if(d<q*q&&d>0){const e=Math.sqrt(d);c.x=this.wx(k.x+X/e*q);c.y=this.wy(k.y+Y/e*q);return Math.cos(c.a)*Y>Math.sin(c.a)*X?1:-1}return 0}
   // Paint the ground map from the terrain list. Called again whenever terrain changes.
   survey(){const{gw,gh,W,H}=this;while(this.weeds.length<this.cfg.shelter)this.addWeed();this.weeds.length=this.cfg.shelter;
     for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=(i+.5)*CELL,y=(j+.5)*CELL,o=j*gw+i;let k=OPEN;
-      const hit=z=>hyp(this.dx(x,z.x),this.dy(y,z.y))<z.r;for(const z of this.zones)if(hit(z))k=z.k;for(const z of this.weeds)if(hit(z))k=WEED;
+      const hit=z=>hyp(this.dx(x,z.x),this.dy(y,z.y))<z.r;for(const z of this.zones)if(hit(z))k=z.k;if(this.inReef(x,y))k=REEF;for(const z of this.weeds)if(hit(z))k=WEED;
       this.ground[o]=k;const d=Math.abs(this.dy(y,((this.riverY(x)%H)+H)%H));this.flow[o]=d<this.river.w?.55*(1-d/this.river.w*.6):0;this.sWeed[o]=0}
     for(let n=0;n<60;n++)this.spread('sWeed',null,.05)}
   cell(x,y){return Math.min(this.gh-1,y/CELL|0)*this.gw+Math.min(this.gw-1,x/CELL|0)}
@@ -248,7 +277,7 @@ class World{
     if(R()<.035*m&&S.length>1)S.splice(at(),1);
     if(R()<.03*m){const a=S[at()],b=S[at()];if(a.limbs.length&&b.limbs.length<4)b.limbs.push(dup(a.limbs[R()*a.limbs.length|0]))}
     return g}
-  newSpecies(parent,hue){const sp={id:++this.spId,parent,hue:(hue+360)%360,born:this.t,end:0,n:0,peak:0,name:'',ate:[0,0,0],into:null,where:[0,0,0,0],fell:{}};this.species.push(sp);return sp}
+  newSpecies(parent,hue){const sp={id:++this.spId,parent,hue:(hue+360)%360,born:this.t,end:0,n:0,peak:0,name:'',ate:[0,0,0],into:null,where:[0,0,0,0,0],fell:{}};this.species.push(sp);return sp}
   leave(sp,into){if(--sp.n<=0){this.species.splice(this.species.indexOf(sp),1);sp.end=this.t;sp.into=into||null;if(sp.name){if(into)this.news.push(sp.name+' has merged into '+(into.name||'another species'));else{this.extinct++;this.news.push(sp.name+' is extinct')}}}}
   join(c,sp){c.sp=sp;if(++sp.n>sp.peak)sp.peak=sp.n}
   // Species are groups that could interbreed, directly or through a chain of others. A group cut off from the rest becomes a
@@ -270,15 +299,17 @@ class World{
   make(g,x,y,gen,energy,sp,male){const b=grow(g,male);const c={id:++this.id,g,b,wire:WIRE.map(k=>g[k]),sp,male,x,y,a:this.R()*6.2832,gen,hue:g.hue,energy:Math.min(energy,b.eMax),gut:0,ground:OPEN,
     health:1,age:0,end:(1400+300*g.size)*(.8+.4*this.R()),L:0,Rr:0,ph:this.R()*6,ate:[0,0,0],kills:0,kids:0,hurt:0,prey:null,threat:null,mate:null,call:null,wait:0,rest:0,crowd:0,el:0,er:0,u:0,v:0,va:0};
     this.join(c,sp);if(!sp.name&&sp.n>=NAMED)this.christen(sp,c);return c}
-  // Different places grow different food: loose specks in sun and drifting patches, tough pods in weeds, and specks wedged into rocks.
-  sprout(x,y){if(this.food.length>1900)return;const R=this.R,C=this.stock;let tough=0,s=.7+R()*.6,wedge=false;
+  // Different places grow different food: loose specks in sun and drifting patches, tough pods in weeds, specks wedged into
+  // rocks, and loose specks sheltered inside the rock maze.
+  sprout(x,y){if(this.food.length>1900)return;const R=this.R,C=this.stock;let tough=0,s=.7+R()*.6,wedge=false,nook=false;
     if(x===undefined){const r=R(),disc=(z,q)=>{const a=R()*6.28,d=q*Math.sqrt(R())*z.r;x=z.x+Math.cos(a)*d;y=z.y+Math.sin(a)*d};
       if(r<.2)disc(this.zones[R()*3|0],1);
       else if(r<.46&&this.weeds.length){if(C[1]>130)return;disc(this.weeds[R()*this.weeds.length|0],.95);tough=.5;s*=2}
       else if(r<.63){if(C[2]>110)return;const k=this.rocks[R()*this.rocks.length|0],a=R()*6.28,d=k.r-3-R()*Math.min(15,k.r-6);x=k.x+Math.cos(a)*d;y=k.y+Math.sin(a)*d;s*=1.8;wedge=true}
+      else if(r<.75&&this.reef&&!(C[3]>90)){const k=this.reef;let n=0;do{const a=R()*6.28,d=k.r*.9*Math.sqrt(R());x=k.x+Math.cos(a)*d;y=k.y+Math.sin(a)*d}while(++n<8&&this.onRock(this.wx(x),this.wy(y)));nook=true}
       else{const p=this.patches[R()*this.patches.length|0];x=p.x+this.gauss()*p.s;y=p.y+this.gauss()*p.s}}
-    if(!tough&&!wedge&&C[0]>480)return;x=this.wx(x);y=this.wy(y);if(!wedge)for(const k of this.rocks)if(hyp(k.x-x,k.y-y)<k.r)return;
-    this.food.push({x,y,s,tough,wedge,meat:0,by:null,t:this.t,gone:0,next:null})}
+    if(!tough&&!wedge&&!nook&&C[0]>480)return;x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
+    this.food.push({x,y,s,tough,wedge,nook,meat:0,by:null,t:this.t,gone:0,next:null})}
   wx(x){return x<0?x+this.W:x>=this.W?x-this.W:x} wy(y){return y<0?y+this.H:y>=this.H?y-this.H:y}
   dx(a,b){const d=b-a,h=this.W/2;return d>h?d-this.W:d<-h?d+this.W:d}
   dy(a,b){const d=b-a,h=this.H/2;return d>h?d-this.H:d<-h?d+this.H:d}
@@ -331,7 +362,7 @@ class World{
     if(this.t%2)this.spread('sFood',0,.05);else this.spread('sMeat',1,.12);
     for(const c of this.clouds){c.a+=(R()-.5)*.1;c.x=this.wx(c.x+Math.cos(c.a)*.25);c.y=this.wy(c.y+Math.sin(c.a)*.25)}
     const bw=Math.ceil(W/32),bh=Math.ceil(H/32),B=(this.bins??=new Array(bw*bh)).fill(null),gw=Math.ceil(W/64),gh=Math.ceil(H/64),G=(this.herd??=new Array(gw*gh)).fill(null);
-    const C=this.stock=[0,0,0];for(const f of this.food){if(!f.meat)C[f.tough?1:f.wedge?2:0]++;const v=f.wedge?0:this.flow[this.cell(f.x,f.y)];if(v)f.x=this.wx(f.x+v);if(f.meat&&this.t-f.t>900){f.gone=1;continue}
+    const C=this.stock=[0,0,0,0];for(const f of this.food){if(!f.meat)C[f.tough?1:f.wedge?2:f.nook?3:0]++;const v=f.wedge?0:this.flow[this.cell(f.x,f.y)];if(v)f.x=this.wx(f.x+v);if(f.meat&&this.t-f.t>900){f.gone=1;continue}
       const k=(f.y/32|0)*bw+(f.x/32|0);f.next=B[k];B[k]=f}
     for(const c of this.life){const k=(c.y/64|0)*gw+(c.x/64|0);c.next=G[k];G[k]=c}
     const born=[];
@@ -362,10 +393,12 @@ class World{
         push+=fwd;slip+=lat;twist+=(-d*q.y*fwd*2.5+q.x*lat*.35)/8}
       if(cold){push*=.55;twist*=.7}
       c.u+=(push-b.dragF*c.u*(Math.abs(c.u)+.12))/b.mass*1.6;c.v+=(slip-b.dragS*c.v)/b.mass;
-      c.va+=(.085*twist/b.stiffTurn-c.va)*b.spin;c.a+=c.va+(R()-.5)*.06;
+      c.va+=(.085*twist/b.stiffTurn-c.va)*b.spin;c.va/=1+b.whirl*b.spin*Math.abs(c.va);c.a+=c.va+(R()-.5)*.06;
       const snag=gr===WEED?clamp(1-b.span/42,.3,.88):1,ax=Math.cos(c.a),ay=Math.sin(c.a);
       c.x=this.wx(c.x+(ax*c.u-ay*c.v)*snag+this.flow[o]);c.y=this.wy(c.y+(ay*c.u+ax*c.v)*snag);
-      for(const k of this.rocks){const X=this.dx(k.x,c.x),Y=this.dy(k.y,c.y),q=k.r+b.maxW,d=X*X+Y*Y;if(d<q*q&&d>0){const e=Math.sqrt(d);c.x=this.wx(k.x+X/e*q);c.y=this.wy(k.y+Y/e*q);c.a+=.08;c.u*=.8}}
+      for(const k of this.rocks)if(this.bump(c,k,b.maxW)){c.a+=.08;c.u*=.8}
+      // In the maze, length and stiff limbs count as well as width, and whatever fits slides along the walls.
+      if(this.inReef(c.x,c.y,b.fit))for(const k of this.reef.rocks){const side=this.bump(c,k,b.fit);if(side){c.a+=.08*side;c.u*=.93}}
       const dig=Math.min(c.gut,b.dig*(cold?.7:1),Math.max(0,b.eMax-c.energy));c.gut-=dig;c.energy+=dig-b.upkeep*(cold?.45:1)-b.effort*drive*drive;
       c.hurt*=.9;let bad=false;
       for(const k of this.clouds){const X=this.dx(c.x,k.x),Y=this.dy(c.y,k.y);if(X*X+Y*Y<k.r*k.r){c.health-=.022*(1-.95*b.armor)/Math.max(.5,b.m);c.hurt=1;bad=true}}
@@ -414,21 +447,21 @@ class World{
     for(const s of this.species)for(let i=0;i<3;i++)s.ate[i]*=.96}
   // Everything needed to carry on later, as plain data. Bodies and smells near an animal are worked out again on loading.
   pack(){const sps=new Set([...this.species,...this.all]);for(const s of sps){if(s.parent)sps.add(s.parent);if(s.into)sps.add(s.into)}
-    const {W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,rocks,weeds,clouds,patches,hist,stock}=this,list=[...sps].sort((a,b)=>a.id-b.id);
-    return{v:1,W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,rocks,weeds,clouds,patches,hist,stock,rng:this.R.state(),cfg:{...this.cfg},
+    const {W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,reef=null,isle=null,rocks,weeds,clouds,patches,hist,stock}=this,list=[...sps].sort((a,b)=>a.id-b.id);
+    return{v:1,W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,reef,isle,rocks,weeds,clouds,patches,hist,stock,rng:this.R.state(),cfg:{...this.cfg},
       sFood:[...this.sFood],sMeat:[...this.sMeat],all:this.all.map(s=>s.id),live:this.species.map(s=>s.id),
       sp:list.map(s=>({id:s.id,p:s.parent?.id||0,i:s.into?.id||0,hue:s.hue,born:s.born,end:s.end,n:s.n,peak:s.peak,name:s.name,ate:s.ate,where:s.where,fell:s.fell,gen:s.gen||0,rep:s.rep?{g:s.rep.g,male:s.rep.male}:null})),
-      food:this.food.map(f=>[f.x,f.y,f.s,f.tough,+f.wedge,f.meat,f.by?.id||0,f.t]),deaths:this.deaths.map(d=>[d.t,d.why]),
+      food:this.food.map(f=>[f.x,f.y,f.s,f.tough,+f.wedge,f.meat,f.by?.id||0,f.t,+!!f.nook]),deaths:this.deaths.map(d=>[d.t,d.why]),
       meals:[0,1,2].map(k=>this.meals.reduce((a,m)=>a+(m.w===k?m.v:0),0)),
       life:this.life.map(c=>({g:c.g,s:c.sp.id,m:c.male,q:[c.id,c.x,c.y,c.a,c.gen,c.energy,c.gut,c.health,c.age,c.end,c.ph,c.kills,c.kids,c.wait,c.rest,c.u,c.v,c.va,c.el,c.er,c.parent||0],ate:c.ate}))}}
   static unpack(d){if(d?.v!==1||!Array.isArray(d.life))throw new Error('Not a saved dish');const w=Object.create(World.prototype);
-    for(const k of['W','H','seed','t','every','acc','id','spId','extinct','matings','river','zones','rocks','weeds','clouds','patches','hist','stock'])w[k]=d[k];
+    for(const k of['W','H','seed','t','every','acc','id','spId','extinct','matings','river','zones','reef','isle','rocks','weeds','clouds','patches','hist','stock'])w[k]=d[k];
     w.cfg=d.cfg;w.R=rng(d.rng);w.news=[];w.gw=Math.ceil(w.W/CELL);w.gh=Math.ceil(w.H/CELL);const n=w.gw*w.gh;
     for(const k of['sWeed','tmp','flow'])w[k]=new Float32Array(n);w.sFood=Float32Array.from(d.sFood);w.sMeat=Float32Array.from(d.sMeat);w.ground=new Uint8Array(n);w.survey();
-    const S=new Map(d.sp.map(s=>[s.id,{id:s.id,hue:s.hue,born:s.born,end:s.end,n:0,peak:s.peak,name:s.name,ate:s.ate,where:s.where,fell:s.fell,gen:s.gen,parent:null,into:null,rep:s.rep?{g:s.rep.g,male:s.rep.male,b:grow(s.rep.g,s.rep.male),kids:0}:null}]));
+    const S=new Map(d.sp.map(s=>[s.id,{id:s.id,hue:s.hue,born:s.born,end:s.end,n:0,peak:s.peak,name:s.name,ate:s.ate,where:[0,1,2,3,4].map(i=>s.where[i]||0),fell:s.fell,gen:s.gen,parent:null,into:null,rep:s.rep?{g:s.rep.g,male:s.rep.male,b:grow(s.rep.g,s.rep.male),kids:0}:null}]));
     for(const s of d.sp){const o=S.get(s.id);o.parent=S.get(s.p)||null;o.into=S.get(s.i)||null}
     w.all=d.all.map(i=>S.get(i));w.species=d.live.map(i=>S.get(i));
-    w.food=d.food.map(f=>({x:f[0],y:f[1],s:f[2],tough:f[3],wedge:!!f[4],meat:f[5],by:S.get(f[6])||null,t:f[7],gone:0,next:null}));
+    w.food=d.food.map(f=>({x:f[0],y:f[1],s:f[2],tough:f[3],wedge:!!f[4],nook:!!f[8],meat:f[5],by:S.get(f[6])||null,t:f[7],gone:0,next:null}));
     w.deaths=d.deaths.map(x=>({t:x[0],why:x[1]}));w.meals=d.meals.map((v,k)=>({t:w.t,w:k,v}));const top=w.id;
     w.life=d.life.map(o=>{const q=o.q,sp=S.get(o.s),c=w.make(o.g,q[1],q[2],q[4],q[5],sp,o.m);
       Object.assign(c,{id:q[0],a:q[3],gut:q[6],health:q[7],age:q[8],end:q[9],ph:q[10],kills:q[11],kids:q[12],wait:q[13],rest:q[14],u:q[15],v:q[16],va:q[17],el:q[18],er:q[19],parent:q[20],ate:o.ate});return c});
@@ -437,7 +470,7 @@ class World{
 {
 const $=i=>document.getElementById(i),css=(e,v)=>getComputedStyle(e).getPropertyValue(v).trim();
 const PRE={Balanced:{food:1.1,toxin:3,shelter:5,mutation:.2,famine:true},Exposed:{food:1.1,toxin:2,shelter:0,mutation:.2,famine:false},Toxic:{food:1.1,toxin:8,shelter:4,mutation:.2,famine:false},Lean:{food:.6,toxin:1,shelter:5,mutation:.2,famine:true},Lush:{food:1.6,toxin:0,shelter:9,mutation:.2,famine:false}};
-const SL=[['food','Food growth',.3,2,.1],['shelter','Weed beds',0,14,1],['toxin','Toxic clouds',0,14,1],['mutation','Mutation strength',0,3,.1]];
+const SL=[['food','Food growth',.3,2,.1],['shelter','Weed island size',0,14,1],['toxin','Toxic clouds',0,14,1],['mutation','Mutation strength',0,3,.1]];
 const P0=v=>Math.round(v*100)+'%',N1=v=>v.toFixed(1),N0=v=>v.toFixed(0);
 const TR=[['Population','Everything alive',50,N0],['Species','Kinds alive with a name',4,N0],['Taste for meat','How far guts have shifted from plants',1,P0],['Able to wound','Sharp parts and a gut for meat',1,P0],['Top speed','What the average body can manage',2,N1],['Limb pieces','Pieces of limb on the average body',10,N0],['Male ornament','Strength of the genes for it',1,P0],['Female taste for it','Above 50% they prefer showy males',1,P0]];
 const WHY={'starved':'Starved','poisoned':'Poisoned','eaten':'Eaten','fought':'Lost a fight','sick':'Sickness','old age':'Old age'};
@@ -557,10 +590,10 @@ let laid='';function lay(k){const key=[cv.width,w.uid,w.seed,w.weeds.length,w.ro
   g.lineCap='round';for(const Y of[-w.H,0,w.H])for(let i=-3;i<=3;i++){g.strokeStyle='#bfeef0';g.globalAlpha=.13;g.lineWidth=2.5;g.setLineDash([50+r()*50,40+r()*50]);g.lineDashOffset=r()*99;g.beginPath();for(let x=-10;x<=w.W+10;x+=16)g.lineTo(x,w.riverY(x)+Y+i*w.river.w/3.6);g.stroke()}g.setLineDash([]);g.globalAlpha=1;
   for(const z of w.weeds)tile(z,z.r+30,(x,y)=>{g.fillStyle='#1d6a3e88';blob(g,x,y,z.r,z.y);const q=rng(z.x*99|0);
     for(let i=0;i<z.r*1.1;i++){const a=q()*6.28,d=Math.sqrt(q())*z.r,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d,h=14+q()*18,s=(q()-.5)*16;f.strokeStyle=['#3f9a55','#58b567','#2d7f49'][i%3];f.lineWidth=3+q()*2.5;f.lineCap='round';f.beginPath();f.moveTo(X,Y+h/2);f.quadraticCurveTo(X-s,Y,X+s,Y-h/2);f.stroke()}});
-  for(const z of w.rocks)tile(z,z.r*1.4,(x,y)=>{const poly=(e,ox,oy)=>{g.beginPath();z.p.forEach((v,i)=>{const a=i/z.p.length*6.2832;g.lineTo(x+ox+Math.cos(a)*z.r*v*e,y+oy+Math.sin(a)*z.r*v*e)});g.closePath();g.fill()};
+  for(const z of[...w.rocks,...(w.reef?.rocks||[])])tile(z,z.r*1.4,(x,y)=>{const poly=(e,ox,oy)=>{g.beginPath();z.p.forEach((v,i)=>{const a=i/z.p.length*6.2832;g.lineTo(x+ox+Math.cos(a)*z.r*v*e,y+oy+Math.sin(a)*z.r*v*e)});g.closePath();g.fill()};
     g.fillStyle='#04252899';poly(1.04,4,6);g.fillStyle='#6f7f7c';poly(1,0,0);g.fillStyle='#93a29c';poly(.72,-z.r*.12,-z.r*.16)});
   const tag=(t,x,y)=>{const u=cv.clientWidth/w.W;g.font=`500 ${14/u}px "Familjen Grotesk",sans-serif`;g.textAlign='center';g.fillStyle='#ffffffa6';g.fillText(t,clamp(x,60/u,w.W-60/u),clamp(y,20/u,w.H-12/u))};
-  tag('Sunlit shallows',w.zones[0].x,w.zones[0].y);tag('Cold deep',w.zones[3].x,w.zones[3].y);const rx=w.W*.5;tag('Current',rx,((w.riverY(rx)%w.H)+w.H)%w.H)}
+  tag('Sunlit shallows',w.zones[0].x,w.zones[0].y);tag('Cold deep',w.zones[3].x,w.zones[3].y);const rx=w.W*.5;if(w.reef)tag('Rock maze',w.reef.x,w.reef.y-w.reef.r-6);if(w.weeds.length&&w.isle&&w.reef)tag('Weed island',w.isle.x,w.isle.y-52*Math.sqrt(w.weeds.length)-50);tag('Current',rx,((w.riverY(rx)%w.H)+w.H)%w.H)}
 const DEEP=pack(192,36,111,.82),RIM=pack(160,31,106,.45),FOOD=[pack(196,220,88),pack(255,125,92),pack(224,178,82)];
 function draw(){const k=cv.width/w.W;lay(k);if(!gl)return drawPlain(k);vn=0;room(40000);
   for(const c of w.clouds)for(const ox of[-w.W,0,w.W])for(const oy of[-w.H,0,w.H]){const x=c.x+ox,y=c.y+oy;if(x>-c.r&&y>-c.r&&x<w.W+c.r&&y<w.H+c.r)disc(x,y,c.r,DEEP,32,RIM)}
@@ -733,7 +766,7 @@ $('sf').onsubmit=e=>{e.preventDefault();const name=$('sn').value.trim()||`Dish a
 // Entries are stored a dozen to a page, one set of pages per dish. A dish's book opens once something new has evolved in it.
 // Only the open dish's own species are shown. Saves that branched from one dish share pages, but each shows only its own line of events.
 const PER=12,book=new Map();let nextNo=0,lastT=-1,unread=false,mine=new Map(),stale=new Set(),lastWrite=0,writing=Promise.resolve(),bookMsg='';
-const GROUND=['open water','weed beds','sunlit shallows','the cold deep'];
+const GROUND=['open water','weed beds','sunlit shallows','the cold deep','the rock maze'];
 function fill(e,s){const r=s.rep,sum=a=>a.reduce((x,y)=>x+y,0);if(r&&(s.n||!e.g)){e.g=JSON.stringify(r.g,ROUGH);e.m=r.male?1:0}
   Object.assign(e,{name:s.name,hue:Math.round(s.hue),born:s.born,gen:s.gen||0,peak:s.peak,n:s.n,end:s.end,into:s.into?.name||'',ate:s.ate.map(Math.round)});
   let p=s.parent;while(p&&!p.name)p=p.parent;e.from=p?p.name:'';if(sum(e.ate)>=15)e.role=World.role(s.ate);e.role||='Unfed so far';

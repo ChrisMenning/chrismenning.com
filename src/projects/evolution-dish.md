@@ -11,7 +11,7 @@ year: 2026
 status: ongoing
 ---
 
-Evolution Dish is a small ecosystem in a dish of water. Five founder species of simple swimmers start out among weeds, rocks, a current, sunlit shallows and cold deeps. From there, inheritance, mutation and whatever happens to eat them do the rest.
+Evolution Dish is a small ecosystem in a dish of water. Five founder species of simple swimmers start out around a weed island, a maze of rocks, a current, sunlit shallows and cold deeps. From there, inheritance, mutation and whatever happens to eat them do the rest.
 
 **[Open the dish full screen →](/evolution-dish/)**
 
@@ -30,7 +30,7 @@ What a body can *do* is worked out from that geometry. Muscle near a joint movin
 
 ## What pushes on them
 
-- **Food.** Loose specks drift in open water and sunlight, tough pods grow in the weeds and have to be cracked, and some food is wedged into rocks and has to be hooked out. Gear that's good at one is often clumsy at another.
+- **Food.** Loose specks drift in open water and sunlight, tough pods grow in the weeds and have to be cracked, some food is wedged into rocks and has to be hooked out, and some is sheltered in a rock maze where only small bodies fit. Gear that's good at one is often clumsy at another.
 - **Diet.** It's a gene with a tradeoff: a gut that's good with meat is poor with plants. Grazers, omnivores, scavengers and hunters are labels for what a species has actually been eating, not assigned roles.
 - **Mates.** Females compare nearby males by color, likeness and tail ornament, and the taste for a particular style is inherited too. Bigger tails cost energy, add drag and attract hunters.
 - **Hazards.** Toxic clouds drift through, famines cut food growth by more than half, and sickness spreads where one common species crowds together.
