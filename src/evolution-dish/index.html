@@ -46,7 +46,7 @@ header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end
 #bio{margin-bottom:8px;min-height:3em}
 </style>
 <div class="in"><section id="mid">
-<div><h3>Conditions</h3><div class="row" id="pre" style="margin-bottom:12px"></div><div id="sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 28px"></div>
+<div><h3>Start new dishes with</h3><div class="row" id="roots" style="margin:8px 0 20px"></div><h3>Conditions</h3><div class="row" id="pre" style="margin-bottom:12px"></div><div id="sl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 28px"></div>
 <label class="ck"><input type="checkbox" id="famine"> Regular famines</label>
 <div class="row" style="margin-top:8px"><button id="cull">Wipe out 90%</button><button id="again">Replay same founders</button><button id="fresh">New dish</button></div>
 <h3 style="margin-top:26px">Where energy comes from</h3><p class="soft" style="margin-bottom:8px">Share of the last 50 seconds of dish time</p><div id="fuel"></div>
@@ -99,13 +99,13 @@ dialog input,dialog select{font:16px "Familjen Grotesk",system-ui,sans-serif;col
 <div><dt>How to read a body</dt><dd>Pale ivory is hard tissue, deeper color is muscle, and white beads are nervous tips. The feathers at the rear are a male’s ornament.</dd></div>
 <div><dt>Senses</dt><dd>More nerve tissue picks up fainter smells with less noise. The leading nerves set where the animal smells from, and wide spacing makes it easier to tell left from right.</dd></div>
 <div><dt>Different foods</dt><dd>Loose specks drift in the sun and open water. Amber pods in the weeds must be cracked. Some food is wedged into rocks and has to be hooked out. Lilac shells need a heavy body, too big for the rock maze, to crush them, pale blue specks cling to the bed of the current until a fast swimmer tears them loose, and rich lumps settle in the cold deeps. Cracking gear is clumsy with small specks.</dd></div>
-<div><dt>Specialists</dt><dd>Each lineage has a favorite kind of plant food and a gene for how far it has specialized in it. A specialist smells and digests its own food better and everything else worse, heads back when it strays from the patch where that food grows, and specialists in different foods seldom breed, so a change of food can split a species. Color by food specialty to see who lives on what.</dd></div>
+<div><dt>Specialists</dt><dd>Each lineage has a favorite kind of plant food and a gene for how far it has specialized in it. A specialist smells and digests its own food better and everything else worse, heads back when it strays from the patch where that food grows, and specialists in different foods seldom breed, so a change of food can split a species. Young take up their mother’s food, and now and then one commits to a food nobody is using. Most of those lines die out, and a few found something new. Dishes start from a single all-rounder unless you choose five random simple founders or five ready-made specialists. Color by food specialty to see who lives on what.</dd></div>
 <div><dt>Mates</dt><dd>There are two sexes, and a child takes each gene from one parent or the other. Females pay for the young, so they choose, comparing nearby males by color, likeness and ornament. A picky female who waits too long lowers her standard. An adult with no mate nearby will swim toward the call of a distant one.</dd></div>
 <div><dt>Ornaments</dt><dd>Only males grow the tail, but both sexes carry its genes: number of feathers, spread, curl, barbs, webbing, tips, rows, bands and two colors. Females inherit a taste for a particular style as well as for size. Bigger, fuller tails cost more energy, add drag and are easier for hunters to spot. A hungry male cannot open his fully.</dd></div>
 <div><dt>Species</dt><dd>A species is a group whose members could breed together, directly or through a chain of others. If color, taste or body drifts far enough apart, a group is cut off and becomes a new species.</dd></div>
 <div><dt>Paths to meat</dt><dd>Diet is a gene, and a gut that is good with meat is poor with plants. Every death leaves carrion, the orange squares, holding only what that body had left. Sharp parts make meat easier to digest and can be used on other species.</dd></div>
 <div><dt>Terrain</dt><dd>Weeds hide animals but slow wide bodies. Sun grows food but exposes them. Cold slows everything and cuts upkeep. The current carries animals and food along, and rocks block the way. Weeds grow as one island. In the rock maze the gaps are so tight that only small bodies fit, and they have the food inside to themselves.</dd></div>
-<div><dt>Hazards</dt><dd>Toxic clouds drift, famines starve the open water and thin out food everywhere else, and sickness spreads where one common species crowds together. That gives rare species some relief.</dd></div>
+<div><dt>Hazards</dt><dd>Toxic clouds drift, famines starve the open water and thin out food everywhere else, and sickness spreads where many animals of one species crowd into the same way of life. That gives rare species some relief.</dd></div>
 <div><dt>Energy and extinction</dt><dd>Only plants bring in new energy, and every step after that loses some. Nothing is rescued or restocked, so species disappear for good.</dd></div>
 </dl></section>
 <script>
@@ -119,7 +119,7 @@ function rng(s){const f=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+
 // Bodies of fit 10 and up cannot get into the rock maze. Shells need more than that, so no animal can live off both.
 const CRUSHFIT=10.5;
 // The kinds of plant food, by number. An animal's home gene names one, and its focus gene says how far it has specialized in it.
-// Focus cannot fall below MINFOCUS, or well-fed lineages drift into all-rounders that crowd everyone else out.
+// Below MINFOCUS an animal is still an all-rounder and its focus can rise or fall. Past it there is no way back, or well-fed lineages drift into all-rounders that crowd everyone else out.
 const MINFOCUS=.4;
 const FOODS=['loose specks','weed pods','wedged food','maze specks','shells','current specks','deep lumps'],kindOf=f=>f.tough?1:f.wedge?2:f.site||0;
 const hyp=(x,y)=>Math.sqrt(x*x+y*y);
@@ -193,21 +193,21 @@ function grow(g,male){const sc=.75+1.1*g.size,b={segs:[],limbs:[],L:0};let area=
   b.plant=Math.pow(1-g.diet,1.05);b.meat=(.66+.29*Math.min(1,b.attack*1.8))*Math.pow(g.diet,.8); // sharp parts tear meat into something digestible
            // a gut good at one food is poor at the other
   // A specialist digests its own food better than a generalist does, and everything else worse.
-  const fo=g.focus||0;b.eats=FOODS.map((_,k)=>k===(g.home||0)?.6+1.2*fo:.6*(1-fo));
+  const fo=g.focus||0;b.eats=FOODS.map((_,k)=>k===(g.home||0)?.7+.95*fo:.7*Math.pow(1-fo,1.4));
   b.pieces=b.limbs.length;b.tissue=b.limbs.reduce((a,p)=>[a[0]+p.h,a[1]+p.m,a[2]+p.n],[0,0,0]);
   // A short numeric summary, used to judge whether two animals are similar enough to have young together.
   const lc=g.segs.reduce((a,s)=>a+s.limbs.length,0);
   b.key=[1.5*g.diet,.8*g.size,.1*g.segs.length,.13*lc,.02*Math.min(40,b.pieces),.25*b.speed,.35*b.attack,.4*b.armor,.18*N,.25*b.crack,.03*b.comb];
   return b}
 const apart=(a,b)=>{let d=0;const p=a.b.key,q=b.b.key;for(let i=0;i<p.length;i++)d+=Math.abs(p[i]-q[i]);
-  if((a.g.home||0)!==(b.g.home||0))d+=.5*((a.g.focus||0)+(b.g.focus||0)); // specialists in different foods seldom pair up
+  if((a.g.home||0)!==(b.g.home||0))d+=.12+.5*((a.g.focus||0)+(b.g.focus||0)); // specialists in different foods seldom pair up
   return d};
 // Could these two breed at all? Bodies must be alike, and each side's color must not repel the other's taste.
 const fertile=(a,b,lim)=>circ(a.g.likes,b.g.hue)+circ(b.g.likes,a.g.hue)>1.45&&apart(a,b)<lim;
 const SYL=['va','ro','li','mor','ta','ne','cu','bra','xi','pel','on','dri','sa','thy','gla','ce','lum','phi','zo','ar'];
 
 class World{
-  constructor(W,H,seed,cfg){
+  constructor(W,H,seed,cfg,roots='one'){this.roots=roots;
     this.W=W;this.H=H;this.seed=seed;this.cfg=cfg;this.R=rng(seed);const R=this.R;
     this.t=0;this.life=[];this.food=[];this.clouds=[];this.patches=[];this.rocks=[];this.weeds=[];this.matings=0;this.stock=[0,0,0];this.zones=[];
     this.gw=Math.ceil(W/CELL);this.gh=Math.ceil(H/CELL);const n=this.gw*this.gh;
@@ -225,9 +225,13 @@ class World{
     for(let i=0;i<5;i++)this.patches.push(this.newPatch());
     for(let i=0;i<430;i++)this.sprout();
     for(let i=0;i<20*FOODS.length;i++)this.scent(i%FOODS.length);
-    // Five unrelated founder species of simple bodies, each with males and females and its own favorite food.
-    for(let k=0;k<5;k++){const hue=(k*72+R()*30)%360,home=[0,1,3,4,5][k],g=this.founder(hue,.08+.05*k,home),sp=this.newSpecies(null,hue);
-      for(let i=0;i<44;i++){const[x,y]=this.near0(home),c=this.make(i?this.mutate(g,.8):g,x,y,0,75,sp,i%2);c.age=R()*400|0;this.life.push(c)}}
+    // One all-rounder ancestor, whose descendants must find the niches themselves; or five unrelated all-rounders with random
+    // simple bodies; or five unrelated specialists that each start near a favorite food with a body roughly suited to it.
+    const five=roots==='five',wild=roots==='random',kinds=five||wild?5:1;
+    for(let k=0;k<kinds;k++){const hue=(k*72+R()*(kinds>1?30:360))%360,home=five?[0,1,3,4,5][k]:0,sp=this.newSpecies(null,hue);let g,b,tries=0;
+      // A lone ancestor has to be fit enough to carry the whole dish. Random founders only have to be able to swim.
+      do{g=wild?this.stray(hue):this.founder(hue,.08+.05*k,home,five?undefined:0);b=grow(g,0)}while(!five&&++tries<200&&(wild?b.speed<1.1||b.m<.5||b.m>2.4:b.speed<1.3||b.m<.9||b.m>1.4));
+      for(let i=0;i<220/kinds;i++){const[x,y]=this.near0(home),c=this.make(i?this.mutate(g,.8):g,x,y,0,75,sp,i%2);c.age=R()*400|0;this.life.push(c)}}
     this.record();
   }
   gauss(){return Math.sqrt(-2*Math.log(1-this.R()))*Math.cos(6.2832*this.R())}
@@ -263,7 +267,7 @@ class World{
   cell(x,y){return Math.min(this.gh-1,y/CELL|0)*this.gw+Math.min(this.gw-1,x/CELL|0)}
   newPatch(){return{x:this.R()*this.W,y:this.R()*this.H,s:22+this.R()*30,left:900+this.R()*2000}}
   bud(){const R=this.R,u=()=>R();return{l:.1+.3*u(),w:.1+.4*u(),t:u(),h:u()*u(),m:u(),n:u()*u(),a:u(),rep:1,curl:(u()-.5)*.6,sh:.3+.5*u(),ph:u(),both:0,kids:[]}}
-  founder(hue,diet,home=0){const R=this.R,q=(m,s)=>clamp(m+this.gauss()*s,0,1),g={base:q(.45,.1),share:q(.4,.1),diet:q(diet,.03),size:q(.25,.08),hue,likes:hue,orn:q(.1,.02),gait:R(),lag:R(),taste:.5,choosy:.3,alike:.4,brood:q(.4,.1),home,focus:Math.max(MINFOCUS,q(.45,.05)),segs:[]};
+  founder(hue,diet,home=0,focus){const R=this.R,q=(m,s)=>clamp(m+this.gauss()*s,0,1),g={base:q(.45,.1),share:q(.4,.1),diet:q(diet,.03),size:q(.25,.08),hue,likes:hue,orn:q(.1,.02),gait:R(),lag:R(),taste:.5,choosy:.3,alike:.4,brood:q(.4,.1),home,focus:focus??Math.max(MINFOCUS,q(.45,.05)),segs:[]};
     g.fan=Array.from({length:FAN},()=>R());g.fancy=g.fan.map(v=>clamp(v+this.gauss()*.08,0,1));
     for(const k of WIRE)g[k]=clamp(this.gauss()*.18,-1,1);
     g.plantX=q(.6,.1);g.mateX=q(.45,.1); // founders already turn, weakly, toward food and mates
@@ -275,16 +279,20 @@ class World{
     if(home===4){g.size=q(.78,.04);for(const s of g.segs){s.w=q(.52,.04);s.l=q(n>2?.35:.55,.04)}for(let i=0,b;i<40&&((b=grow(g,0)).fit<CRUSHFIT+1.5||b.m<2);i++)for(const s of g.segs){s.l+=.015;s.w+=.008}} // heavy enough for shells
     if(home===5)for(const s of g.segs)s.m=q(.7,.05);            // muscle for the current
     return g}
+  // A simple all-rounder with a body drawn at random: one to four segments, each perhaps with a pair of limbs.
+  stray(hue){const R=this.R,g=this.founder(hue,.03+.25*R(),0,0),n=1+(R()*4|0);g.size=.05+.6*R();
+    g.segs=Array.from({length:n},()=>({w:.2+.5*R(),l:.2+.5*R(),h:.3*R()*R(),m:.2+.5*R(),n:.3+.6*R(),limbs:R()<.55?[this.bud()]:[]}));return g}
   // Somewhere near the food that this kind of animal lives on.
   near0(home){const R=this.R,o=home===1?this.weeds.length?this.isle:null:home===3?this.reef:home===4?this.shells:null;let x,y,n=0;
     do{x=R()*this.W;y=R()*this.H}while(++n<400&&(this.inReef(x,y,10)||(o&&hyp(this.dx(o.x,x),this.dy(o.y,y))>o.r+90)||(home===5&&Math.abs(this.dy(y,this.wy(this.riverY(x))))>this.river.w+50)));return[x,y]}
   // A child takes each gene from one parent or the other. Trunks are lined up head first, and a segment keeps its limbs.
   cross(p,q){const R=this.R,g={};for(const k in p)if(k!=='segs')g[k]=Array.isArray(p[k])?p[k].map((v,i)=>R()<.5?v:q[k][i]):R()<.5?p[k]:q[k];
-    const h=R()<.5?p:q;g.home=h.home||0;g.focus=h.focus||0; // a specialty is inherited whole
+    g.home=p.home||0;g.focus=p.focus||0; // young take up their mother's way of life, so a new one is not diluted away
     const n=(R()<.5?p:q).segs.length;g.segs=[];for(let i=0;i<n;i++){const a=p.segs[i],b=q.segs[i];g.segs.push(!b||(a&&R()<.5)?a:b)}return g}
   mutate(p,amt=1){const R=this.R,m=this.cfg.mutation*amt,t=(v,sd,lo=0,hi=1)=>R()<.3?clamp(v+this.gauss()*sd*m,lo,hi):v,turn=(v,sd)=>R()<.5?(v+this.gauss()*sd*m+360)%360:v;
-    const g={base:t(p.base,.08),share:t(p.share,.08),diet:t(p.diet,.08),size:t(p.size,.07),hue:turn(p.hue,7),likes:turn(p.likes,7),orn:t(p.orn,.1),gait:t(p.gait,.12),lag:t(p.lag,.1),taste:t(p.taste,.14),choosy:t(p.choosy,.1),alike:t(p.alike,.12),brood:t(p.brood,.1),home:p.home||0,focus:t(p.focus||0,.1,Math.min(p.focus||0,MINFOCUS))};
-    if(R()<.04*m){const f=this.food[R()*this.food.length|0];if(f&&!f.meat){g.home=kindOf(f);g.focus=Math.min(g.focus,MINFOCUS)}} // now and then a lineage takes to another food, most often one that is going uneaten
+    const g={base:t(p.base,.08),share:t(p.share,.08),diet:t(p.diet,.08),size:t(p.size,.07),hue:turn(p.hue,7),likes:turn(p.likes,7),orn:t(p.orn,.1),gait:t(p.gait,.12),lag:t(p.lag,.1),taste:t(p.taste,.14),choosy:t(p.choosy,.1),alike:t(p.alike,.12),brood:t(p.brood,.1),home:p.home||0,focus:t(p.focus||0,(p.focus||0)<MINFOCUS?.25:.1,(p.focus||0)<MINFOCUS?0:MINFOCUS)};
+    if(R()<((p.focus||0)<MINFOCUS?.15:.04)*m){const f=this.food[R()*this.food.length|0];if(f&&!f.meat){g.home=kindOf(f);g.focus=MINFOCUS}} // now and then a lineage commits to another food, most often one that is going uneaten. All-rounders do so
+    // more readily. Most such lines fail; the body has to catch up with the new way of life
     // Tail genes mostly shift a little, and once in a while jump to something new. Tastes shift the same way.
     const style=a=>a.map(v=>R()<.02*m?R():t(v,.09));g.fan=style(p.fan);g.fancy=style(p.fancy);
     for(const k of WIRE)g[k]=t(p[k],.16,-1);
@@ -368,15 +376,16 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
   look(c,G,bw,bh){const bx=c.x/64|0,by=c.y/64|0;let p=1e9,q=1e9,z=1e9,near=0;c.prey=c.threat=c.mate=null;const grown=c.age>110;
     for(let j=-2;j<3;j++)for(let i=-2;i<3;i++)for(let o=G[(by+j+bh)%bh*bw+(bx+i+bw)%bw];o;o=o.next){if(o===c)continue;
       let d=hyp(this.dx(c.x,o.x),this.dy(c.y,o.y));if(d>200)continue;
-      if(o.sp===c.sp){if(d<85)near++;if(grown&&o.male!==c.male&&o.age>110&&d<z){z=d;c.mate=o}continue}
+      if(o.sp===c.sp){if(d<85&&(o.g.home||0)===(c.g.home||0))near++;if(grown&&o.male!==c.male&&o.age>110&&d<z){z=d;c.mate=o}continue}
       if(o.ground===WEED)d*=2.6;else if(o.ground===SUN)d*=.7;d/=1+.9*o.b.load; // ornaments give their owner away
       if(d<p&&d<130){p=d;c.prey=o}if(o.b.attack>.12&&o.g.diet>.22&&d<q&&d<130){q=d;c.threat=o}}
     c.crowd=near;
     // With no mate in range, an adult now and then hears one of its own kind calling from anywhere in the dish.
     if(grown&&!c.mate&&(this.t+c.id)%64<4){let far=1e9;c.call=null;for(const o of this.life)if(o.sp===c.sp&&o.male!==c.male&&o.age>110&&!o.dead){const d=hyp(this.dx(c.x,o.x),this.dy(c.y,o.y));if(d<far){far=d;c.call=o}}}}
+  // She was raised on one food and favors males raised on the same.
   // How attractive a male is to a female: his color, how alike they are if she cares, and his tail, both how big it is
   // and how close it comes to the style she fancies, which only a well-fed male can show in full.
-  charm(f,o){const show=o.b.orn*(.35+.65*Math.min(1,o.energy/o.b.eMax/.7));return .5*circ(f.g.likes,o.g.hue)+show*5*(f.g.taste-.5)-.8*f.g.alike*apart(f,o)}
+  charm(f,o){const show=o.b.orn*(.35+.65*Math.min(1,o.energy/o.b.eMax/.7));return .5*circ(f.g.likes,o.g.hue)+show*5*(f.g.taste-.5)-.8*f.g.alike*apart(f,o)-((f.g.home||0)!==(o.g.home||0)?.3+(f.g.focus||0):0)}
   // How far his tail is from the style she fancies. This ranks suitors but never rules one out.
   clash(f,o){let d=0;for(let i=0;i<FAN;i++)d+=Math.abs(f.g.fancy[i]-o.g.fan[i]);return d/FAN*34*(.2+o.b.orn)}
   // She compares the males nearby and takes the best, if he meets her standard. The standard drops the longer she waits.
@@ -403,7 +412,7 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
       if(f.wedge&&this.t-f.t>2500){f.gone=1;continue} // what nobody can reach rots, and makes room for more
       const k=(f.y/32|0)*bw+(f.x/32|0);f.next=B[k];B[k]=f}
     for(const c of this.life){const k=(c.y/64|0)*gw+(c.x/64|0);c.next=G[k];G[k]=c}
-    const born=[];
+    const born=[],ways=new Map(),way=c=>c.sp.id*8+(c.g.home||0);for(const c of this.life)ways.set(way(c),(ways.get(way(c))||0)+1);
     for(const c of this.life){if(c.dead)continue;const g=c.g,b=c.b;c.age++;
       const o=this.cell(c.x,c.y),gr=c.ground=this.ground[o],cold=gr===COLD;
       if((this.t+c.id)%4===0)this.look(c,G,gw,gh);
@@ -424,8 +433,9 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
       feel(8,this.smell(this.sWeed,lx,ly),this.smell(this.sWeed,rx,ry),1.5);
       if(c.mate&&!c.mate.dead&&c.energy>b.eMax*.5)feel(10,this.near(c.mate,lx,ly,110),this.near(c.mate,rx,ry,110),2);
       else if(c.call&&!c.call.dead&&c.energy>b.eMax*.45){const o=c.call,q=Math.atan2(this.dy(c.y,o.y),this.dx(c.x,o.x))-c.a;veer+=Math.max(0,g.mateX-g.mateS)*.8*Math.sin(q);go+=.15}
-      // Specialists home: away from their own patch, they turn back toward it.
-      if(fo>.05){if((this.t+c.id)%8===0||c.haven===undefined)c.haven=this.haven(c);if(c.haven)veer+=1.2*fo*Math.sin(Math.atan2(this.dy(c.y,c.haven.y),this.dx(c.x,c.haven.x))-c.a)}
+      // Homing: away from the patch that grows its food, an animal turns back toward it. Even a slight leaning does this, so animals with
+      // the same leaning live and breed together, which is what lets a new way of life take hold.
+      if(fo>.05){if((this.t+c.id)%8===0||c.haven===undefined)c.haven=this.haven(c);if(c.haven)veer+=Math.max(.5,1.2*fo)*Math.sin(Math.atan2(this.dy(c.y,c.haven.y),this.dx(c.x,c.haven.x))-c.a)}
       veer=clamp(veer,-1,1);c.L=clamp(go+veer/2,0,1);c.Rr=clamp(go-veer/2,0,1);
       // Swim. Weeds snag wide bodies, cold slows everyone, the current carries everyone.
       // Every limb pushes the body at its own rhythm. The sum of those pushes, and where on the body they act, moves and turns it.
@@ -444,8 +454,9 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
       const dig=Math.min(c.gut,b.dig*(cold?.7:1),Math.max(0,b.eMax-c.energy));c.gut-=dig;c.energy+=dig-b.upkeep*(cold?.45:1)-b.effort*drive*drive;
       c.hurt*=.9;let bad=false;
       for(const k of this.clouds){const X=this.dx(c.x,k.x),Y=this.dy(c.y,k.y);if(X*X+Y*Y<k.r*k.r){c.health-=.022*(1-.95*b.armor)/Math.max(.5,b.m);c.hurt=1;bad=true}}
-      // Sickness spreads among crowded animals of one species, so being common is a risk and being rare is a refuge.
-      const sick=c.crowd>3?.0018*(c.crowd-3)*c.sp.n/this.life.length:0;c.health-=sick;
+      // Sickness spreads among crowded animals of one species that live the same way, so being common is a risk and being rare is a
+      // refuge. Pioneers of a new way of life get that relief before they are a species of their own.
+      const sick=c.crowd>3?.0018*(c.crowd-3)*ways.get(way(c))/this.life.length:0;c.health-=sick;
       if(c.health<1&&!bad&&c.hurt<.3){c.health=Math.min(1,c.health+.0015);c.energy-=.005}
       if(c.health<=0){this.die(c,bad?'poisoned':sick?'sick':'poisoned');continue}if(c.energy<=0){this.die(c,'starved');continue}if(c.age>c.end){this.die(c,'old age');continue}
       // Females breed when they have stored enough. She pays for the child's body and gives it part of what is left.
@@ -460,7 +471,7 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
       for(let j=-span;j<=span;j++)for(let i=-span;i<=span;i++)for(let f=B[(by+j+bh)%bh*bw+(bx+i+bw)%bw];f;f=f.next)
         if(!f.gone&&c.gut<b.gut-3){const ef=f.meat?b.meat:b.plant*b.eats[kindOf(f)];if(ef<.08)continue;const X=this.dx(x,f.x),Y=this.dy(y,f.y);let hit=X*X+Y*Y<(f.meat||f.wedge?b.mouth*b.mouth:qq);
           if(!hit&&b.reach){const u=X*ux+Y*uy,v=Math.abs(Y*ux-X*uy);hit=u>0&&u<b.reach+b.mouth&&v<4}
-          if(hit&&f.tough&&R()>Math.pow(b.crack/f.tough,3))continue;
+          if(hit&&f.tough&&R()>.006+Math.pow(b.crack/f.tough,3))continue; // even a poor jaw gets through now and then
           if(hit&&f.site===4&&(b.fit<CRUSHFIT||R()>Math.pow(b.m/1.9,8)))continue;
           if(hit&&f.site===5&&R()>Math.pow(Math.max(0,c.u)/1.2,8))continue;
           if(hit){f.gone=1;const v=9*f.s*ef*(f.meat?1:7),w=!f.meat?0:f.by===c.sp?2:1;c.gut=Math.min(b.gut,c.gut+v);c.ate[w]+=v;c.sp.ate[w]+=v;this.meals.push({t:this.t,w,v})}}
@@ -492,15 +503,15 @@ x=this.wx(x);y=this.wy(y);if(!wedge&&this.onRock(x,y))return;
     for(const s of this.species)for(let i=0;i<3;i++)s.ate[i]*=.96}
   // Everything needed to carry on later, as plain data. Bodies and smells near an animal are worked out again on loading.
   pack(){const sps=new Set([...this.species,...this.all]);for(const s of sps){if(s.parent)sps.add(s.parent);if(s.into)sps.add(s.into)}
-    const {W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,reef=null,isle=null,shells=null,rocks,weeds,clouds,patches,hist,stock}=this,list=[...sps].sort((a,b)=>a.id-b.id);
-    return{v:1,W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,reef,isle,shells,rocks,weeds,clouds,patches,hist,stock,rng:this.R.state(),cfg:{...this.cfg},
+    const {W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,roots='five',reef=null,isle=null,shells=null,rocks,weeds,clouds,patches,hist,stock}=this,list=[...sps].sort((a,b)=>a.id-b.id);
+    return{v:1,W,H,seed,t,every,acc,id,spId,extinct,matings,river,zones,roots,reef,isle,shells,rocks,weeds,clouds,patches,hist,stock,rng:this.R.state(),cfg:{...this.cfg},
       sFood:[...this.sFood],sMeat:[...this.sMeat],all:this.all.map(s=>s.id),live:this.species.map(s=>s.id),
       sp:list.map(s=>({id:s.id,p:s.parent?.id||0,i:s.into?.id||0,hue:s.hue,born:s.born,end:s.end,n:s.n,peak:s.peak,name:s.name,ate:s.ate,where:s.where,fell:s.fell,gen:s.gen||0,rep:s.rep?{g:s.rep.g,male:s.rep.male}:null})),
       food:this.food.map(f=>[f.x,f.y,f.s,f.tough,+f.wedge,f.meat,f.by?.id||0,f.t,f.site||0]),deaths:this.deaths.map(d=>[d.t,d.why]),
       meals:[0,1,2].map(k=>this.meals.reduce((a,m)=>a+(m.w===k?m.v:0),0)),
       life:this.life.map(c=>({g:c.g,s:c.sp.id,m:c.male,q:[c.id,c.x,c.y,c.a,c.gen,c.energy,c.gut,c.health,c.age,c.end,c.ph,c.kills,c.kids,c.wait,c.rest,c.u,c.v,c.va,c.el,c.er,c.parent||0],ate:c.ate}))}}
   static unpack(d){if(d?.v!==1||!Array.isArray(d.life))throw new Error('Not a saved dish');const w=Object.create(World.prototype);
-    for(const k of['W','H','seed','t','every','acc','id','spId','extinct','matings','river','zones','reef','isle','shells','rocks','weeds','clouds','patches','hist','stock'])w[k]=d[k];
+    for(const k of['W','H','seed','t','every','acc','id','spId','extinct','matings','river','zones','roots','reef','isle','shells','rocks','weeds','clouds','patches','hist','stock'])w[k]=d[k];
     w.cfg=d.cfg;w.R=rng(d.rng);w.news=[];w.gw=Math.ceil(w.W/CELL);w.gh=Math.ceil(w.H/CELL);const n=w.gw*w.gh;
     for(const k of['sWeed','tmp','flow'])w[k]=new Float32Array(n);w.sFood=Float32Array.from(d.sFood);w.sMeat=Float32Array.from(d.sMeat);w.ground=new Uint8Array(n);w.survey();
     const S=new Map(d.sp.map(s=>[s.id,{id:s.id,hue:s.hue,born:s.born,end:s.end,n:0,peak:s.peak,name:s.name,ate:s.ate,where:[0,1,2,3,4,5].map(i=>s.where[i]||0),fell:s.fell,gen:s.gen,parent:null,into:null,rep:s.rep?{g:s.rep.g,male:s.rep.male,b:grow(s.rep.g,s.rep.male),kids:0}:null}]));
@@ -520,17 +531,17 @@ const SL=[['food','Food growth',.3,2,.1],['shelter','Weed island size',0,14,1],[
 const P0=v=>Math.round(v*100)+'%',N1=v=>v.toFixed(1),N0=v=>v.toFixed(0);
 const TR=[['Population','Everything alive',50,N0],['Species','Kinds alive with a name',4,N0],['Taste for meat','How far guts have shifted from plants',1,P0],['Able to wound','Sharp parts and a gut for meat',1,P0],['Top speed','What the average body can manage',2,N1],['Limb pieces','Pieces of limb on the average body',10,N0],['Male ornament','Strength of the genes for it',1,P0],['Female taste for it','Above 50% they prefer showy males',1,P0]];
 const WHY={'starved':'Starved','poisoned':'Poisoned','eaten':'Eaten','fought':'Lost a fight','sick':'Sickness','old age':'Old age'};
-let cfg={...PRE.Balanced},speed=4,tool='Follow',tint='hue',playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,W=0,seed=0,w,pick=null,hover=-1,debt=0,noteT=0;
-try{const s=JSON.parse(localStorage.evodish||'{}');for(const k in cfg)if(typeof s.cfg?.[k]===typeof cfg[k])cfg[k]=s.cfg[k];
+let roots='one',cfg={...PRE.Balanced},speed=4,tool='Follow',tint='hue',playing=!matchMedia('(prefers-reduced-motion:reduce)').matches,W=0,seed=0,w,pick=null,hover=-1,debt=0,noteT=0;
+try{const s=JSON.parse(localStorage.evodish||'{}');if(['five','random'].includes(s.roots))roots=s.roots;for(const k in cfg)if(typeof s.cfg?.[k]===typeof cfg[k])cfg[k]=s.cfg[k];
   if(!s.v&&s.cfg?.mutation===1)cfg.mutation=PRE.Balanced.mutation; // settings saved while 1× was the default
   if([1,4,15,40].includes(s.speed))speed=s.speed}catch{}
-const save=()=>{try{localStorage.evodish=JSON.stringify({v:2,cfg,speed})}catch{}};
+const save=()=>{try{localStorage.evodish=JSON.stringify({v:2,cfg,speed,roots})}catch{}};
 const cv=$('c'),gc=$('pair'),gg=gc.getContext('2d'),bc=$('body'),bg=bc.getContext('2d'),land=$('land'),fronds=$('fronds');
 let $css='#0e4f55';
 const say=s=>{$('note').textContent=s;noteT=performance.now()+3500};
 
-function start(s){seed=s;const cw=$('dish').clientWidth||900,vh=innerHeight||800,ar=clamp(cw/Math.max(340,Math.min(vh*.74,cw*1.3)),.8,2.6),A=1200000;
-  if(w)turnPage(true);const x=new World(Math.round(Math.sqrt(A*ar)),Math.round(Math.sqrt(A/ar)),s,cfg);enter(x)}
+function start(s,from=roots){seed=s;const cw=$('dish').clientWidth||900,vh=innerHeight||800,ar=clamp(cw/Math.max(340,Math.min(vh*.74,cw*1.3)),.8,2.6),A=1200000;
+  if(w)turnPage(true);const x=new World(Math.round(Math.sqrt(A*ar)),Math.round(Math.sqrt(A/ar)),s,cfg,from);enter(x)}
 let sharp=1; // lowered automatically when a device cannot keep up
 function size(){const d=sharp*Math.min(2,devicePixelRatio||1,Math.max(1,Math.sqrt(2.2e6/(cv.clientWidth**2*w.H/w.W))));cv.width=cv.clientWidth*d;cv.height=cv.clientWidth*w.H/w.W*d;const e=Math.min(2,devicePixelRatio||1);bc.width=bc.clientWidth*e;bc.height=170*e;draw();panels()}
 
@@ -718,6 +729,7 @@ const seg=(id,L,get,set)=>{const d=()=>$(id).innerHTML=L.map(([v,t])=>`<button d
 const speedD=seg('speed',[[1,'1×'],[4,'4×'],[15,'15×'],[40,'40×']],()=>speed,v=>{speed=+v;debt=0;tally();save()});
 seg('tool',[['Follow','Follow'],['Feed','Feed'],['Poison','Poison'],['Weeds','Plant weeds'],['Rock','Drop rock']],()=>tool,v=>tool=v);
 const same=()=>Object.keys(PRE).find(k=>Object.keys(cfg).every(q=>PRE[k][q]===cfg[q]));
+seg('roots',[['one','One all-rounder'],['random','Five random founders'],['five','Five specialists']],()=>roots,v=>{roots=v;save();say(v==='random'?'New dishes will start with five random simple founders and no favorite foods':v==='one'?'New dishes will start from one ancestor that finds its own niches':'New dishes will start with five specialists in their niches')});
 const preD=seg('pre',Object.keys(PRE).map(k=>[k,k]),same,v=>{Object.assign(cfg,PRE[v]);sync();say(v+' conditions, applied to the animals already here')});
 $('sl').innerHTML=SL.map(([k,n,a,b,s])=>`<label class="sl"><span>${n}</span><output id="o-${k}"></output><input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
 function sync(){for(const[k]of SL){$('r-'+k).value=cfg[k];$('o-'+k).textContent=k==='food'||k==='mutation'?cfg[k].toFixed(1)+'×':cfg[k]}$('famine').checked=cfg.famine;preD();save()}
@@ -728,7 +740,7 @@ const setPlay=v=>{playing=v;tally();$('play').textContent=v?'Pause':'Play'};
 $('play').onclick=()=>setPlay(!playing);
 addEventListener('keydown',e=>{if(e.code==='Space'&&!/BUTTON|INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();setPlay(!playing)}});
 const fresh=()=>{start(Math.random()*1e9|0);setPlay(true)};$('fresh').onclick=$('or').onclick=fresh;
-$('again').onclick=()=>{start(seed);setPlay(true);say('Same founders, current conditions')};
+$('again').onclick=()=>{start(w.seed,w.roots);setPlay(true);say('Same founders, current conditions')};
 $('cull').onclick=()=>{const n=Math.max(2,Math.ceil(w.life.length*.1));w.cull(n);follow();if(pick.dead)pick=w.life[0]||pick;say(`${n} survivors, picked at random. The rest are now carrion`);draw();panels()};
 const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*w.W,(e.clientY-r.top)/r.height*w.H]};
 const feed=(x,y)=>{for(let i=0;i<6;i++)w.sprout(x+w.gauss()*16,y+w.gauss()*16)};
