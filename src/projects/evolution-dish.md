@@ -11,7 +11,7 @@ year: 2026
 status: ongoing
 ---
 
-Evolution Dish is a small ecosystem in a dish of water. Five founder species of simple swimmers start out around a weed island, a maze of rocks, a shell bed, a current, sunlit shallows and cold deeps. From there, inheritance, mutation and whatever happens to eat them do the rest.
+Evolution Dish is a small ecosystem in a dish of water. It starts with one kind of simple swimmer that eats a bit of everything, set loose among a weed island, a maze of rocks, a shell bed, a current, sunlit shallows and cold deeps. From there, inheritance, mutation and whatever happens to eat them do the rest.
 
 **[Open the dish full screen →](/evolution-dish/)**
 
@@ -31,10 +31,10 @@ What a body can *do* is worked out from that geometry. Muscle near a joint movin
 ## What pushes on them
 
 - **Food.** Loose specks drift in open water and sunlight, tough pods grow in the weeds and have to be cracked, and some food is wedged into rocks and has to be hooked out. A rock maze shelters food only small bodies can reach, shells need a heavy body, too big for the maze, to crush them, specks clinging in the current take a fast swimmer to tear loose, and rich lumps settle in the cold deeps. Gear that's good at one is often clumsy at another.
-- **Specialties.** Each lineage has a favorite plant food. It smells and digests that food better and everything else worse, and heads home when it strays from where that food grows. Specialists in different foods seldom breed, so a change of food can split a species.
+- **Specialties.** Each lineage has a favorite plant food. It smells and digests that food better and everything else worse, and heads home when it strays from where that food grows. Specialists in different foods seldom breed, so a change of food can split a species. Most lines that switch die out; a few find a niche nobody was using.
 - **Diet.** It's a gene with a tradeoff: a gut that's good with meat is poor with plants. Grazers, omnivores, scavengers and hunters are labels for what a species has actually been eating, not assigned roles.
 - **Mates.** Females compare nearby males by color, likeness and tail ornament, and the taste for a particular style is inherited too. Bigger tails cost energy, add drag and attract hunters.
-- **Hazards.** Toxic clouds drift through, famines starve the open water and thin out food everywhere else, and sickness spreads where one common species crowds together.
+- **Hazards.** Toxic clouds drift through, famines starve the open water and thin out food everywhere else, and sickness spreads where many animals of one species crowd into the same way of life.
 
 Only plants bring new energy into the dish. Every death leaves carrion worth no more than what that body still held.
 
@@ -51,6 +51,7 @@ Nothing is rescued or restocked. The whole dish can go extinct.
 - **Turn the speed up to 40×** and watch the tree of life branch. If your device can't keep up, it tells you the speed it's really running at.
 - **Change the conditions** mid-run. Balanced, Exposed, Toxic, Lean and Lush are presets, with sliders for everything in between.
 - **Wipe out 90%** and see who inherits the dish.
+- **Choose how new dishes start:** one all-rounder whose descendants have to find the niches themselves, five random simple founders, or five ready-made specialists.
 - **Replay the same founders** under different conditions.
 - **Color by** food specialty, diet, sex, speed, limbs or ornament to see patterns that natural color hides.
 
