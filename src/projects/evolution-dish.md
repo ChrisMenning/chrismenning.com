@@ -31,9 +31,10 @@ What a body can *do* is worked out from that geometry. Muscle near a joint movin
 ## What pushes on them
 
 - **Food.** Loose specks drift in open water and sunlight, tough pods grow in the weeds and have to be cracked, and some food is wedged into rocks and has to be hooked out. A rock maze shelters food only small bodies can reach, shells need a heavy body, too big for the maze, to crush them, specks clinging in the current take a fast swimmer to tear loose, and rich lumps settle in the cold deeps. Gear that's good at one is often clumsy at another.
+- **Specialties.** Each lineage has a favorite plant food. It smells and digests that food better and everything else worse, and heads home when it strays from where that food grows. Specialists in different foods seldom breed, so a change of food can split a species.
 - **Diet.** It's a gene with a tradeoff: a gut that's good with meat is poor with plants. Grazers, omnivores, scavengers and hunters are labels for what a species has actually been eating, not assigned roles.
 - **Mates.** Females compare nearby males by color, likeness and tail ornament, and the taste for a particular style is inherited too. Bigger tails cost energy, add drag and attract hunters.
-- **Hazards.** Toxic clouds drift through, famines cut food growth by more than half, and sickness spreads where one common species crowds together.
+- **Hazards.** Toxic clouds drift through, famines starve the open water and thin out food everywhere else, and sickness spreads where one common species crowds together.
 
 Only plants bring new energy into the dish. Every death leaves carrion worth no more than what that body still held.
 
@@ -51,6 +52,6 @@ Nothing is rescued or restocked. The whole dish can go extinct.
 - **Change the conditions** mid-run. Balanced, Exposed, Toxic, Lean and Lush are presets, with sliders for everything in between.
 - **Wipe out 90%** and see who inherits the dish.
 - **Replay the same founders** under different conditions.
-- **Color by** diet, sex, speed, limbs or ornament to see patterns that natural color hides.
+- **Color by** food specialty, diet, sex, speed, limbs or ornament to see patterns that natural color hides.
 
 You can save a dish and come back to it later. On this site, saved dishes and encyclopedias stay in your own browser, so clearing your browser data clears them too.
