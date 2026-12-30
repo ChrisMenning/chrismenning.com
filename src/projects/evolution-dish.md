@@ -51,7 +51,7 @@ Nothing is rescued or restocked. The whole dish can go extinct.
 
 - **Tap an animal** to follow it. You'll see its body up close, along with its hunger, health and family record.
 - **Switch the tap tool** to feed, poison, plant weeds or drop rocks.
-- **Turn the speed up to 40×** and watch the tree of life branch. If your device can't keep up, it tells you the speed it's really running at.
+- **Turn the speed up to Max** and watch the tree of life branch. It runs as fast as your device can manage, up to 40×, and tells you the speed it's really running at.
 - **Change the conditions** mid-run. Balanced, Exposed, Toxic, Lean and Lush are presets, with sliders for everything in between.
 - **Wipe out 90%** and see who inherits the dish.
 - **Choose how new dishes start:** one all-rounder whose descendants have to find the niches themselves, five random simple founders, or five ready-made specialists.
